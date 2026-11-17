@@ -1,9 +1,10 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import Link from 'next/link';
 import { ApiError, apiFetch } from '@/lib/api';
+import { readAuthNext, rememberAuthNext, safeNextPath } from '@/lib/navigation';
 
 interface RegisterResponse {
   status: string;
@@ -29,6 +30,22 @@ export default function RegisterPage() {
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<RegisterResponse | null>(null);
   const [loading, setLoading] = useState(false);
+  const [nextPath, setNextPath] = useState('/');
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const next = safeNextPath(params.get('next') ?? readAuthNext());
+    setNextPath(next);
+    rememberAuthNext(next);
+  }, []);
+
+  const loginHref =
+    nextPath === '/' ? '/ingresar' : `/ingresar?next=${encodeURIComponent(nextPath)}`;
+  const devVerifyHref = success?.devVerificationToken
+    ? `/verificar-email?token=${encodeURIComponent(success.devVerificationToken)}${
+        nextPath === '/' ? '' : `&next=${encodeURIComponent(nextPath)}`
+      }`
+    : null;
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -38,7 +55,7 @@ export default function RegisterPage() {
     try {
       const data = await apiFetch<RegisterResponse>('/auth/register', {
         method: 'POST',
-        body: JSON.stringify(form),
+        body: JSON.stringify({ ...form, next: nextPath === '/' ? undefined : nextPath }),
       });
       setSuccess(data);
     } catch (caught) {
@@ -57,19 +74,24 @@ export default function RegisterPage() {
             Te enviamos un link de verificación a <strong>{success.user?.email}</strong>. Vence en
             24 horas.
           </p>
-          {success.devVerificationToken ? (
+          <p className="mt-2 text-sm leading-relaxed text-neutral-600">
+            {nextPath === '/'
+              ? 'Cuando lo confirmes, ingresá para empezar a comprar.'
+              : 'Cuando lo confirmes, ingresá y volvés automáticamente a la publicación para terminar la compra.'}
+          </p>
+          {devVerifyHref ? (
             <div className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
               <p className="font-semibold">Entorno de desarrollo</p>
               <Link
                 className="mt-1 block break-all font-mono text-teal-700 underline"
-                href={`/verificar-email?token=${encodeURIComponent(success.devVerificationToken)}`}
+                href={devVerifyHref}
               >
                 Verificar email con este token
               </Link>
             </div>
           ) : null}
-          <Link className="mt-5 block text-sm font-semibold text-teal-700" href="/ingresar">
-            Ir a ingresar
+          <Link className="mt-5 block text-sm font-semibold text-teal-700" href={loginHref}>
+            {nextPath === '/' ? 'Ir a ingresar' : 'Ingresar y volver a la publicación'}
           </Link>
         </section>
       </main>
@@ -79,8 +101,17 @@ export default function RegisterPage() {
   return (
     <main className="mx-auto flex min-h-screen w-full max-w-md flex-col justify-center gap-5 px-5 py-12">
       <section className="rounded-2xl border border-neutral-200 bg-white p-6 shadow-sm">
-        <h1 className="text-2xl font-black tracking-tight text-neutral-900">Crear cuenta</h1>
-        <p className="mt-1 text-sm text-neutral-600">Solo para mayores de 18 años.</p>
+        <h1 className="text-2xl font-black tracking-tight text-neutral-900">
+          Crear cuenta en 2 minutos
+        </h1>
+        <p className="mt-1 text-sm text-neutral-600">
+          Solo para mayores de 18 años. Después verificás el email y volvés a donde estabas.
+        </p>
+        {nextPath !== '/' ? (
+          <p className="mt-3 rounded-xl border border-teal-200 bg-teal-50 px-3 py-2 text-xs font-semibold text-teal-900">
+            Al terminar, volvés a la publicación para completar la compra.
+          </p>
+        ) : null}
 
         <form className="mt-5 flex flex-col gap-4" onSubmit={handleSubmit}>
           <label className="flex flex-col">
@@ -160,7 +191,7 @@ export default function RegisterPage() {
 
         <p className="mt-5 text-sm text-neutral-600">
           ¿Ya tenés cuenta?{' '}
-          <Link className="font-semibold text-teal-700" href="/ingresar">
+          <Link className="font-semibold text-teal-700" href={loginHref}>
             Ingresá
           </Link>
         </p>

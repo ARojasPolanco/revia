@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { uuidSchema } from '@revia/shared';
 import { protect, requireVerifiedEmail } from '../../middlewares/auth.js';
+import { chatRateLimit } from '../../middlewares/rateLimits.js';
 import { validateBody } from '../../middlewares/validate.js';
 import * as controller from './chat.controller.js';
 
@@ -20,6 +21,7 @@ const sendMessageSchema = z
 export const conversationsRouter = Router();
 
 conversationsRouter.use(protect, requireVerifiedEmail);
+conversationsRouter.use(chatRateLimit);
 
 conversationsRouter.get('/', controller.listConversations);
 conversationsRouter.post(

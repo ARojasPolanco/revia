@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useAuth } from '@/components/AuthProvider';
 import { useDialog } from '@/components/DialogProvider';
-import { AdminTabs, PageHeader } from '@/components/PageHeader';
+import { PageHeader } from '@/components/PageHeader';
 import { ProtectedRoute } from '@/components/ProtectedRoute';
 import { ApiError, apiFetch } from '@/lib/api';
 import type { Review } from '@/lib/reviews';
@@ -125,7 +125,6 @@ function AdminReviewsContent() {
         description="Revisá denuncias y ocultá reseñas abusivas."
         title="Moderación de reseñas"
       />
-      <AdminTabs current="/admin/resenas" role={user?.role} />
 
       {loading ? <p className="text-sm text-neutral-500">Cargando denuncias.</p> : null}
 

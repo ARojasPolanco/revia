@@ -1,11 +1,12 @@
 import { Op } from 'sequelize';
 import type { Includeable, Transaction } from 'sequelize';
 import type { z } from 'zod';
-import { DEFAULTS, buildOrderTotals, createOrderSchema, orderQuoteSchema } from '@revia/shared';
+import { buildOrderTotals, createOrderSchema, orderQuoteSchema } from '@revia/shared';
 import { sequelize } from '../../config/database.js';
 import { AppError } from '../../errors/appError.js';
 import { hashToken } from '../../utils/tokens.js';
 import { toPublicUser, type PublicUser } from '../auth/auth.service.js';
+import { getConfigValues } from '../config/config.service.js';
 import { createNotification } from '../notifications/notifications.service.js';
 import {
   releaseCouponForOrder,
@@ -112,6 +113,8 @@ interface ResolvedOrderContext {
   couponAmountArs: number;
   itemPriceArs: number;
   midpointFeeArs: number;
+  tasaPercent: number;
+  tasaFixedArs: number;
   listingPhotoUrl: string | null;
   totals: ReturnType<typeof buildOrderTotals>;
 }
@@ -157,19 +160,26 @@ function assertDeliveryMode(listing: Listing, deliveryMode: string): void {
   }
 }
 
-function calculateMidpointFee(listing: Listing, deliveryMode: string): number {
+function calculateMidpointFee(
+  listing: Listing,
+  deliveryMode: string,
+  defaultFeeArs: number
+): number {
   if (deliveryMode !== 'midpoint') {
     return 0;
   }
 
-  return listing.midpointFeeArs > 0 ? listing.midpointFeeArs : DEFAULTS.midpointFeeArs;
+  return listing.midpointFeeArs > 0 ? listing.midpointFeeArs : defaultFeeArs;
 }
 
 async function resolveOrderContext(
   buyerId: string,
   input: OrderQuoteInput
 ): Promise<ResolvedOrderContext> {
-  const listing = await Listing.findByPk(input.listingId);
+  const [listing, config] = await Promise.all([
+    Listing.findByPk(input.listingId),
+    getConfigValues(),
+  ]);
 
   if (!listing || listing.isDeleted) {
     throw new AppError('No encontramos esa publicación.', 404);
@@ -226,12 +236,12 @@ async function resolveOrderContext(
     couponAmountArs = Math.min(coupon.amountArs, itemPriceArs);
   }
 
-  const midpointFeeArs = calculateMidpointFee(listing, input.deliveryMode);
+  const midpointFeeArs = calculateMidpointFee(listing, input.deliveryMode, config.midpoint_fee_ars);
   const baseTotals = buildOrderTotals({
     itemPriceArs,
     midpointFeeArs,
-    tasaPercent: DEFAULTS.tasaPercent,
-    tasaFixedArs: DEFAULTS.tasaFixedArs,
+    tasaPercent: config.tasa_percent,
+    tasaFixedArs: config.tasa_fixed_ars,
   });
   const totals = {
     ...baseTotals,
@@ -249,6 +259,8 @@ async function resolveOrderContext(
     couponAmountArs,
     itemPriceArs,
     midpointFeeArs,
+    tasaPercent: config.tasa_percent,
+    tasaFixedArs: config.tasa_fixed_ars,
     listingPhotoUrl: photo?.thumbnailUrl ?? photo?.url ?? null,
     totals,
   };
@@ -335,8 +347,8 @@ export async function quoteOrder(buyerId: string, input: OrderQuoteInput): Promi
     couponId: context.coupon?.id ?? null,
     couponAmountArs: context.couponAmountArs,
     deliveryMode: input.deliveryMode,
-    tasaPercent: DEFAULTS.tasaPercent,
-    tasaFixedArs: DEFAULTS.tasaFixedArs,
+    tasaPercent: context.tasaPercent,
+    tasaFixedArs: context.tasaFixedArs,
     ...context.totals,
   };
 }
@@ -363,8 +375,8 @@ export async function createOrder(
           status: 'pending_payment',
           itemPriceArs: context.totals.itemPriceArs,
           midpointFeeArs: context.totals.midpointFeeArs,
-          tasaPercent: DEFAULTS.tasaPercent,
-          tasaFixedArs: DEFAULTS.tasaFixedArs,
+          tasaPercent: context.tasaPercent,
+          tasaFixedArs: context.tasaFixedArs,
           tasaAmountArs: context.totals.tasaAmountArs,
           totalAmountArs: context.totals.totalAmountArs,
           sellerPayoutArs: context.totals.sellerPayoutArs,
@@ -645,6 +657,7 @@ export async function validateDeliveryCode(
   orderId: string,
   code: string
 ): Promise<OrderView> {
+  const config = await getConfigValues();
   const order = await sequelize.transaction(async (transaction) => {
     const lockedOrder = await Order.findByPk(orderId, {
       transaction,
@@ -683,7 +696,7 @@ export async function validateDeliveryCode(
       {
         status: 'delivered',
         deliveredAt: now,
-        claimWindowEndsAt: new Date(now.getTime() + DEFAULTS.claimWindowHours * 60 * 60 * 1000),
+        claimWindowEndsAt: new Date(now.getTime() + config.claim_window_hours * 60 * 60 * 1000),
       },
       { transaction }
     );

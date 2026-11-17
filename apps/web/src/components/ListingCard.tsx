@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { ShieldCheck } from 'lucide-react';
 import { ZoomableImage } from '@/components/ZoomableImage';
 import { CONDITION_LABELS, formatArs, listingCover, type Listing } from '@/lib/listings';
 
@@ -22,6 +23,10 @@ export function ListingCard({ listing }: { listing: Listing }) {
 
       <Link className="flex flex-col gap-1 p-4" href={`/publicaciones/${listing.id}`}>
         <p className="text-lg font-bold text-neutral-900">{formatArs(listing.priceArs)}</p>
+        <p className="inline-flex items-center gap-1 text-[11px] font-semibold text-teal-700">
+          <ShieldCheck aria-hidden="true" size={12} />
+          Compra protegida
+        </p>
         <h2 className="line-clamp-2 text-sm font-semibold text-neutral-800">{listing.title}</h2>
         <p className="text-xs text-neutral-500">
           {CONDITION_LABELS[listing.condition] ?? listing.condition} · {listing.location}

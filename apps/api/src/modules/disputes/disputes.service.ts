@@ -1,13 +1,16 @@
 import { Op } from 'sequelize';
 import type { Includeable, Transaction } from 'sequelize';
-import { DEFAULTS, DISPUTE_REASON_LABELS, type DisputeReason } from '@revia/shared';
+import { DISPUTE_REASON_LABELS, type DisputeReason } from '@revia/shared';
 import { sequelize } from '../../config/database.js';
 import { logger } from '../../config/logger.js';
 import { createTaloRefund } from '../../config/talo.js';
 import { AppError } from '../../errors/appError.js';
+import { recordAudit } from '../admin/audit.service.js';
 import { toPublicUser, type PublicUser } from '../auth/auth.service.js';
+import { getConfigValues } from '../config/config.service.js';
 import { Coupon } from '../coupons/coupon.model.js';
 import { issueCouponForUser } from '../coupons/coupons.service.js';
+import { mailService } from '../notifications/email.service.js';
 import { createNotification } from '../notifications/notifications.service.js';
 import { Order } from '../orders/order.model.js';
 import { OrderEvent } from '../orders/orderEvent.model.js';
@@ -24,6 +27,8 @@ import { User } from '../users/user.model.js';
 import { Dispute } from './dispute.model.js';
 import { DisputeEvent } from './disputeEvent.model.js';
 import { DisputeEvidence } from './disputeEvidence.model.js';
+import { saveDisputeEvidenceImage } from './disputeEvidenceStorage.js';
+import { DisputePrivateMessage } from './disputePrivateMessage.model.js';
 
 export interface DisputeEventView {
   id: string;
@@ -60,6 +65,17 @@ export interface DisputeCouponView {
   expiresAt: Date;
 }
 
+const CLOSED_DISPUTE_STATUSES = [
+  'resolved_refund',
+  'resolved_coupon',
+  'resolved_rejected',
+  'cancelled',
+];
+
+function isClosedDisputeStatus(status: string): boolean {
+  return CLOSED_DISPUTE_STATUSES.includes(status);
+}
+
 export interface DisputeView {
   id: string;
   orderId: string;
@@ -69,6 +85,9 @@ export interface DisputeView {
   description: string;
   resolutionNotes: string | null;
   slaDueAt: Date;
+  mediationStartedAt: Date | null;
+  inMediation: boolean;
+  canExchangeMessages: boolean;
   resolvedAt: Date | null;
   createdAt: Date;
   buyer: PublicUser | null;
@@ -89,6 +108,34 @@ export interface DisputeView {
   evidence: DisputeEvidenceView[];
   refund: DisputeRefundView | null;
   coupon: DisputeCouponView | null;
+}
+
+export interface DisputeProfileView {
+  id: string;
+  email: string;
+  fullName: string;
+  role: string;
+  avatarUrl: string | null;
+  kycStatus: string;
+  createdAt: Date;
+}
+
+export interface PrivateDisputeMessageView {
+  id: string;
+  body: string;
+  senderRole: string;
+  senderName: string | null;
+  createdAt: Date;
+}
+
+export interface AdminDisputeDetailView {
+  dispute: DisputeView;
+  buyer: DisputeProfileView;
+  seller: DisputeProfileView;
+  threads: {
+    buyer: PrivateDisputeMessageView[];
+    seller: PrivateDisputeMessageView[];
+  };
 }
 
 type DisputeWithRelations = Dispute & {
@@ -162,6 +209,9 @@ const disputeIncludes: Includeable[] = [
 function toDisputeView(dispute: Dispute): DisputeView {
   const related = dispute as DisputeWithRelations;
   const latestRefund = related.order?.refunds?.[0];
+  const visibleEvents = (related.events ?? []).filter(
+    (event) => !(event.type === 'message' && event.actor?.role && isStaff(event.actor.role))
+  );
 
   return {
     id: dispute.id,
@@ -172,6 +222,9 @@ function toDisputeView(dispute: Dispute): DisputeView {
     description: dispute.description,
     resolutionNotes: dispute.resolutionNotes,
     slaDueAt: dispute.slaDueAt,
+    mediationStartedAt: dispute.mediationStartedAt,
+    inMediation: Boolean(dispute.mediationStartedAt),
+    canExchangeMessages: !dispute.mediationStartedAt && !isClosedDisputeStatus(dispute.status),
     resolvedAt: dispute.resolvedAt,
     createdAt: dispute.createdAt,
     buyer: related.buyer ? toPublicUser(related.buyer) : null,
@@ -188,7 +241,7 @@ function toDisputeView(dispute: Dispute): DisputeView {
       completedAt: related.order?.completedAt ?? null,
       claimWindowEndsAt: related.order?.claimWindowEndsAt ?? null,
     },
-    events: (related.events ?? []).map((event) => ({
+    events: visibleEvents.map((event) => ({
       id: event.id,
       type: event.type,
       actor: event.actor ? toPublicUser(event.actor) : null,
@@ -232,6 +285,12 @@ function isStaff(role: string): boolean {
 
 function assertParticipant(dispute: Dispute, userId: string, role: string): void {
   if (!isStaff(role) && dispute.buyerId !== userId && dispute.sellerId !== userId) {
+    throw new AppError('No encontramos esa disputa.', 404);
+  }
+}
+
+function assertStakeholder(dispute: Dispute, userId: string): void {
+  if (dispute.buyerId !== userId && dispute.sellerId !== userId) {
     throw new AppError('No encontramos esa disputa.', 404);
   }
 }
@@ -285,12 +344,91 @@ async function notifyDisputeUpdated(
   });
 }
 
+async function notifyMediationStarted(dispute: Dispute): Promise<void> {
+  const body =
+    'La disputa pasó a mediación. La conversación directa quedó cerrada; podés comunicarte con soporte desde el canal privado.';
+
+  await Promise.all([
+    notifyDisputeUpdated(dispute, dispute.buyerId, body),
+    notifyDisputeUpdated(dispute, dispute.sellerId, body),
+  ]);
+}
+
+async function beginMediation(
+  dispute: Dispute,
+  actorId: string | null,
+  notes: string
+): Promise<boolean> {
+  const startedAt = new Date();
+  const [updated] = await Dispute.update(
+    { mediationStartedAt: startedAt },
+    { where: { id: dispute.id, mediationStartedAt: null } }
+  );
+
+  if (updated === 0) {
+    const current = await Dispute.findByPk(dispute.id, {
+      attributes: ['mediationStartedAt'],
+    });
+    dispute.mediationStartedAt = current?.mediationStartedAt ?? startedAt;
+    return false;
+  }
+
+  dispute.mediationStartedAt = startedAt;
+  await addDisputeEvent(dispute.id, 'mediation_started', actorId, notes, {
+    automatic: actorId === null,
+  });
+  await notifyMediationStarted(dispute);
+
+  return true;
+}
+
+async function maybeStartMediation(dispute: Dispute): Promise<void> {
+  if (
+    dispute.mediationStartedAt ||
+    isClosedDisputeStatus(dispute.status) ||
+    dispute.slaDueAt.getTime() > Date.now()
+  ) {
+    return;
+  }
+
+  await beginMediation(
+    dispute,
+    null,
+    'La disputa pasó a mediación automáticamente al vencer el SLA.'
+  );
+}
+
+export async function startDisputeMediation(
+  actorId: string,
+  disputeId: string,
+  notes?: string
+): Promise<DisputeView> {
+  const dispute = await Dispute.findByPk(disputeId);
+
+  if (!dispute) {
+    throw new AppError('No encontramos esa disputa.', 404);
+  }
+
+  if (isClosedDisputeStatus(dispute.status)) {
+    throw new AppError('Esta disputa ya fue resuelta.', 409);
+  }
+
+  await beginMediation(dispute, actorId, notes ?? 'Soporte inició la mediación.');
+
+  return getDisputeView(actorId, 'admin', disputeId);
+}
+
 async function notifyDisputeResolved(
   dispute: Dispute,
   order: Order,
   title: string,
   body: string
 ): Promise<void> {
+  const [buyer, seller] = await Promise.all([
+    User.findByPk(dispute.buyerId),
+    User.findByPk(dispute.sellerId),
+  ]);
+
   await Promise.all([
     createNotification({
       userId: dispute.buyerId,
@@ -306,6 +444,26 @@ async function notifyDisputeResolved(
       body,
       data: { disputeId: dispute.id, orderId: order.id, role: 'seller' },
     }),
+    buyer && !buyer.isDeleted
+      ? mailService.sendDisputeResolvedEmail({
+          to: buyer.email,
+          name: buyer.fullName,
+          title,
+          body,
+          orderTitle: order.listingTitleSnapshot,
+          disputeId: dispute.id,
+        })
+      : Promise.resolve(),
+    seller && !seller.isDeleted
+      ? mailService.sendDisputeResolvedEmail({
+          to: seller.email,
+          name: seller.fullName,
+          title,
+          body,
+          orderTitle: order.listingTitleSnapshot,
+          disputeId: dispute.id,
+        })
+      : Promise.resolve(),
   ]);
 }
 
@@ -321,6 +479,7 @@ export async function getDisputeView(
   }
 
   assertParticipant(dispute, userId, role);
+  await maybeStartMediation(dispute);
 
   return toDisputeView(dispute);
 }
@@ -332,6 +491,8 @@ export async function listMyDisputes(userId: string): Promise<DisputeView[]> {
     order: [['createdAt', 'DESC']],
   });
 
+  await Promise.all(disputes.map(maybeStartMediation));
+
   return disputes.map(toDisputeView);
 }
 
@@ -342,6 +503,8 @@ export async function listAdminDisputes(status?: string): Promise<DisputeView[]>
     order: [['createdAt', 'DESC']],
   });
 
+  await Promise.all(disputes.map(maybeStartMediation));
+
   return disputes.map(toDisputeView);
 }
 
@@ -350,6 +513,7 @@ export async function openDispute(
   orderId: string,
   input: { reason: string; description: string }
 ): Promise<DisputeView> {
+  const config = await getConfigValues();
   const dispute = await sequelize.transaction(async (transaction) => {
     const order = await Order.findByPk(orderId, {
       transaction,
@@ -367,11 +531,14 @@ export async function openDispute(
     const claimWindowEndsAt =
       order.claimWindowEndsAt ??
       (order.deliveredAt
-        ? new Date(order.deliveredAt.getTime() + DEFAULTS.claimWindowHours * 60 * 60 * 1000)
+        ? new Date(order.deliveredAt.getTime() + config.claim_window_hours * 60 * 60 * 1000)
         : null);
 
     if (!claimWindowEndsAt || claimWindowEndsAt.getTime() < Date.now()) {
-      throw new AppError('El plazo de 48 horas para abrir una disputa venció.', 409);
+      throw new AppError(
+        `El plazo de ${config.claim_window_hours} horas para abrir una disputa venció.`,
+        409
+      );
     }
 
     const existing = await Dispute.findOne({ where: { orderId }, transaction });
@@ -388,7 +555,7 @@ export async function openDispute(
         reason: input.reason,
         description: input.description,
         status: 'open',
-        slaDueAt: new Date(Date.now() + DEFAULTS.disputeSlaHours * 60 * 60 * 1000),
+        slaDueAt: new Date(Date.now() + config.dispute_sla_hours * 60 * 60 * 1000),
       },
       { transaction }
     );
@@ -419,7 +586,6 @@ export async function openDispute(
 
 export async function addDisputeMessage(
   userId: string,
-  role: string,
   disputeId: string,
   body: string
 ): Promise<DisputeView> {
@@ -429,14 +595,18 @@ export async function addDisputeMessage(
     throw new AppError('No encontramos esa disputa.', 404);
   }
 
-  assertParticipant(dispute, userId, role);
+  assertStakeholder(dispute, userId);
+  await maybeStartMediation(dispute);
 
-  if (
-    ['resolved_refund', 'resolved_coupon', 'resolved_rejected', 'cancelled'].includes(
-      dispute.status
-    )
-  ) {
+  if (isClosedDisputeStatus(dispute.status)) {
     throw new AppError('La disputa ya está cerrada.', 409);
+  }
+
+  if (dispute.mediationStartedAt) {
+    throw new AppError(
+      'La conversación directa está cerrada porque la disputa está en mediación. Escribile a soporte desde el canal privado.',
+      409
+    );
   }
 
   await addDisputeEvent(disputeId, 'message', userId, body);
@@ -446,30 +616,32 @@ export async function addDisputeMessage(
 
   await notifyDisputeUpdated(dispute, recipientId, body.slice(0, 300));
 
-  return getDisputeView(userId, role, disputeId);
+  return getDisputeView(userId, 'user', disputeId);
 }
 
-export async function addDisputeEvidence(
-  userId: string,
-  role: string,
-  disputeId: string,
-  input: { kind: string; url?: string; body?: string }
-): Promise<DisputeView> {
+async function getDisputeForEvidence(userId: string, disputeId: string): Promise<Dispute> {
   const dispute = await Dispute.findByPk(disputeId);
 
   if (!dispute) {
     throw new AppError('No encontramos esa disputa.', 404);
   }
 
-  assertParticipant(dispute, userId, role);
+  assertStakeholder(dispute, userId);
+  await maybeStartMediation(dispute);
 
-  if (
-    ['resolved_refund', 'resolved_coupon', 'resolved_rejected', 'cancelled'].includes(
-      dispute.status
-    )
-  ) {
+  if (isClosedDisputeStatus(dispute.status)) {
     throw new AppError('La disputa ya está cerrada.', 409);
   }
+
+  return dispute;
+}
+
+export async function addDisputeEvidence(
+  userId: string,
+  disputeId: string,
+  input: { kind: string; url?: string; body?: string }
+): Promise<DisputeView> {
+  const dispute = await getDisputeForEvidence(userId, disputeId);
 
   await DisputeEvidence.create({
     disputeId,
@@ -487,7 +659,258 @@ export async function addDisputeEvidence(
   const recipientId = userId === dispute.buyerId ? dispute.sellerId : dispute.buyerId;
   await notifyDisputeUpdated(dispute, recipientId, 'Se agregó nueva evidencia a la disputa.');
 
-  return getDisputeView(userId, role, disputeId);
+  return getDisputeView(userId, 'user', disputeId);
+}
+
+export async function addDisputeEvidenceImage(
+  userId: string,
+  disputeId: string,
+  file: Express.Multer.File,
+  body?: string
+): Promise<DisputeView> {
+  const dispute = await getDisputeForEvidence(userId, disputeId);
+  const url = await saveDisputeEvidenceImage(disputeId, file);
+
+  await DisputeEvidence.create({
+    disputeId,
+    uploaderId: userId,
+    kind: 'image',
+    url,
+    body: body ?? null,
+  });
+  await addDisputeEvent(disputeId, 'evidence', userId, body ?? null, {
+    kind: 'image',
+    url,
+  });
+  await dispute.update({ status: 'under_review' });
+
+  const recipientId = userId === dispute.buyerId ? dispute.sellerId : dispute.buyerId;
+  await notifyDisputeUpdated(dispute, recipientId, 'Se agregó una foto como evidencia.');
+
+  return getDisputeView(userId, 'user', disputeId);
+}
+
+function toDisputeProfile(user: User): DisputeProfileView {
+  return {
+    id: user.id,
+    email: user.email,
+    fullName: user.fullName,
+    role: user.role,
+    avatarUrl: user.avatarUrl,
+    kycStatus: user.kycStatus,
+    createdAt: user.createdAt,
+  };
+}
+
+function toPrivateMessageView(
+  message: DisputePrivateMessage & { sender?: User | null }
+): PrivateDisputeMessageView {
+  return {
+    id: message.id,
+    body: message.body,
+    senderRole: message.senderRole,
+    senderName: message.sender?.fullName ?? null,
+    createdAt: message.createdAt,
+  };
+}
+
+async function loadPrivateMessages(
+  disputeId: string
+): Promise<(DisputePrivateMessage & { sender?: User | null })[]> {
+  return DisputePrivateMessage.findAll({
+    where: { disputeId },
+    include: [{ model: User, as: 'sender', attributes: ['id', 'fullName', 'role'] }],
+    order: [['createdAt', 'ASC']],
+  });
+}
+
+export async function getAdminDisputeDetail(disputeId: string): Promise<AdminDisputeDetailView> {
+  const dispute = await findDisputeWithRelations(disputeId);
+
+  if (!dispute) {
+    throw new AppError('No encontramos esa disputa.', 404);
+  }
+
+  const [buyer, seller, messages] = await Promise.all([
+    User.findByPk(dispute.buyerId),
+    User.findByPk(dispute.sellerId),
+    loadPrivateMessages(disputeId),
+  ]);
+
+  if (!buyer || !seller) {
+    throw new AppError('No encontramos a las partes de la disputa.', 404);
+  }
+
+  await maybeStartMediation(dispute);
+
+  await DisputePrivateMessage.update(
+    { readAt: new Date() },
+    {
+      where: {
+        disputeId,
+        senderRole: { [Op.in]: ['buyer', 'seller'] },
+        readAt: null,
+      },
+    }
+  );
+
+  return {
+    dispute: toDisputeView(dispute),
+    buyer: toDisputeProfile(buyer),
+    seller: toDisputeProfile(seller),
+    threads: {
+      buyer: messages
+        .filter((message) => message.partyUserId === dispute.buyerId)
+        .map(toPrivateMessageView),
+      seller: messages
+        .filter((message) => message.partyUserId === dispute.sellerId)
+        .map(toPrivateMessageView),
+    },
+  };
+}
+
+export async function getPartyPrivateMessages(
+  userId: string,
+  disputeId: string
+): Promise<PrivateDisputeMessageView[]> {
+  const dispute = await Dispute.findByPk(disputeId);
+
+  if (!dispute) {
+    throw new AppError('No encontramos esa disputa.', 404);
+  }
+
+  assertStakeholder(dispute, userId);
+
+  await DisputePrivateMessage.update(
+    { readAt: new Date() },
+    {
+      where: {
+        disputeId,
+        partyUserId: userId,
+        senderId: { [Op.ne]: userId },
+        readAt: null,
+      },
+    }
+  );
+
+  const messages = await loadPrivateMessages(disputeId);
+
+  return messages.filter((message) => message.partyUserId === userId).map(toPrivateMessageView);
+}
+
+export async function sendPartyPrivateMessage(
+  userId: string,
+  disputeId: string,
+  body: string
+): Promise<PrivateDisputeMessageView> {
+  const dispute = await Dispute.findByPk(disputeId);
+
+  if (!dispute) {
+    throw new AppError('No encontramos esa disputa.', 404);
+  }
+
+  assertStakeholder(dispute, userId);
+
+  if (
+    ['resolved_refund', 'resolved_coupon', 'resolved_rejected', 'cancelled'].includes(
+      dispute.status
+    )
+  ) {
+    throw new AppError('La disputa ya está cerrada.', 409);
+  }
+
+  const senderRole = dispute.buyerId === userId ? 'buyer' : 'seller';
+  const message = await DisputePrivateMessage.create({
+    disputeId,
+    partyUserId: userId,
+    senderId: userId,
+    senderRole,
+    body,
+  });
+
+  const staff = await User.findAll({
+    where: { role: { [Op.in]: ['support', 'admin'] }, isDeleted: false },
+    attributes: ['id'],
+  });
+
+  await Promise.all(
+    staff.map((member) =>
+      createNotification({
+        userId: member.id,
+        type: 'dispute_support_reply',
+        title: 'Nuevo mensaje privado en una disputa',
+        body: `${senderRole === 'buyer' ? 'Comprador' : 'Vendedor'}: ${body.slice(0, 220)}`,
+        data: { disputeId, orderId: dispute.orderId },
+      })
+    )
+  );
+
+  return toPrivateMessageView(
+    (await DisputePrivateMessage.findByPk(message.id, {
+      include: [{ model: User, as: 'sender', attributes: ['id', 'fullName', 'role'] }],
+    })) ?? message
+  );
+}
+
+export async function sendStaffPrivateMessage(
+  actorId: string,
+  actorRole: string,
+  disputeId: string,
+  party: 'buyer' | 'seller',
+  body: string,
+  context?: { ip?: string | null; userAgent?: string | null }
+): Promise<PrivateDisputeMessageView> {
+  if (!isStaff(actorRole)) {
+    throw new AppError('No tenés permisos para esta acción.', 403);
+  }
+
+  const dispute = await Dispute.findByPk(disputeId);
+
+  if (!dispute) {
+    throw new AppError('No encontramos esa disputa.', 404);
+  }
+
+  if (
+    ['resolved_refund', 'resolved_coupon', 'resolved_rejected', 'cancelled'].includes(
+      dispute.status
+    )
+  ) {
+    throw new AppError('La disputa ya está cerrada.', 409);
+  }
+
+  const partyUserId = party === 'buyer' ? dispute.buyerId : dispute.sellerId;
+  const message = await DisputePrivateMessage.create({
+    disputeId,
+    partyUserId,
+    senderId: actorId,
+    senderRole: actorRole,
+    body,
+  });
+
+  await createNotification({
+    userId: partyUserId,
+    type: 'dispute_support_message',
+    title: 'Mensaje privado de soporte',
+    body: body.slice(0, 300),
+    data: { disputeId, orderId: dispute.orderId },
+  });
+
+  await recordAudit({
+    actorId,
+    action: 'dispute.private_message_sent',
+    entityType: 'dispute',
+    entityId: disputeId,
+    summary: `Envió un mensaje privado al ${party === 'buyer' ? 'comprador' : 'vendedor'}.`,
+    data: { party, messageId: message.id },
+    ip: context?.ip,
+    userAgent: context?.userAgent,
+  });
+
+  return toPrivateMessageView(
+    (await DisputePrivateMessage.findByPk(message.id, {
+      include: [{ model: User, as: 'sender', attributes: ['id', 'fullName', 'role'] }],
+    })) ?? message
+  );
 }
 
 export async function sellerDisputeOffer(

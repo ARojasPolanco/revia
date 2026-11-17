@@ -10,7 +10,7 @@ import { PaymentInstructions } from '@/components/PaymentInstructions';
 import { ProtectedRoute } from '@/components/ProtectedRoute';
 import { ApiError, apiFetch } from '@/lib/api';
 import { DELIVERY_LABELS, formatArs } from '@/lib/listings';
-import { formatDateTime, formatRemaining, orderStatusLabel, type Order } from '@/lib/orders';
+import { buyerOrderStatusLabel, formatDateTime, formatRemaining, type Order } from '@/lib/orders';
 
 function PurchaseDetailContent() {
   const params = useParams<{ id: string }>();
@@ -131,7 +131,7 @@ function PurchaseDetailContent() {
     const confirmed = await confirm({
       title: 'Confirmar recepción',
       message:
-        'Confirmá solo si recibiste el artículo en las condiciones acordadas. La compra se completará y se habilitará el payout.',
+        'Confirmá solo si recibiste el artículo en las condiciones acordadas. La compra se completará.',
       confirmLabel: 'Sí, recibí el artículo',
     });
 
@@ -211,7 +211,7 @@ function PurchaseDetailContent() {
             </p>
           </div>
           <span className="rounded-full bg-teal-50 px-3 py-1 text-xs font-semibold text-teal-800">
-            {orderStatusLabel(order.status)}
+            {buyerOrderStatusLabel(order.status)}
           </span>
         </div>
 
@@ -476,10 +476,9 @@ function PurchaseDetailContent() {
         </p>
       ) : null}
 
-      {order.status === 'completed' ? (
+      {['completed', 'payout_pending', 'paid_out'].includes(order.status) ? (
         <p className="rounded-2xl border border-teal-200 bg-teal-50 p-5 text-sm text-teal-900">
-          Compra completada el {formatDateTime(order.completedAt)}. El vendedor cobra dentro de las
-          próximas 48-72 horas hábiles.
+          Compra completada el {formatDateTime(order.completedAt)}. Ya podés dejar una reseña.
         </p>
       ) : null}
 

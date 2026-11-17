@@ -1,8 +1,8 @@
 import { Op } from 'sequelize';
 import type { Includeable } from 'sequelize';
-import { DEFAULTS } from '@revia/shared';
 import { AppError } from '../../errors/appError.js';
 import { toPublicUser, type PublicUser } from '../auth/auth.service.js';
+import { getConfigValues } from '../config/config.service.js';
 import { createNotification } from '../notifications/notifications.service.js';
 import { Listing } from '../listings/listing.model.js';
 import { User } from '../users/user.model.js';
@@ -92,15 +92,18 @@ async function getListingForOffer(listingId: string): Promise<Listing> {
   return listing;
 }
 
-function assertOfferAmount(listing: Listing, amountArs: number): void {
+function assertOfferAmount(listing: Listing, amountArs: number, maxDiscountPercent: number): void {
   if (amountArs > listing.priceArs) {
     throw new AppError('La oferta no puede superar el precio publicado.', 422);
   }
 
-  const minimum = Math.ceil((listing.priceArs * (100 - DEFAULTS.offerMaxDiscountPercent)) / 100);
+  const minimum = Math.ceil((listing.priceArs * (100 - maxDiscountPercent)) / 100);
 
   if (amountArs < minimum) {
-    throw new AppError(`La oferta mínima permitida es ${formatArs(minimum)} (30% menos).`, 422);
+    throw new AppError(
+      `La oferta mínima permitida es ${formatArs(minimum)} (${maxDiscountPercent}% menos).`,
+      422
+    );
   }
 }
 
@@ -134,7 +137,7 @@ export async function createOffer(
   listingId: string,
   amountArs: number
 ): Promise<OfferView> {
-  const listing = await getListingForOffer(listingId);
+  const [listing, config] = await Promise.all([getListingForOffer(listingId), getConfigValues()]);
 
   if (listing.status !== 'active') {
     throw new AppError('Esta publicación no está disponible para ofertas.', 409);
@@ -148,7 +151,7 @@ export async function createOffer(
     throw new AppError('Esta publicación no acepta ofertas.', 422);
   }
 
-  assertOfferAmount(listing, amountArs);
+  assertOfferAmount(listing, amountArs, config.offer_max_discount_percent);
 
   const dailyCount = await Offer.count({
     where: {
@@ -158,7 +161,7 @@ export async function createOffer(
     },
   });
 
-  if (dailyCount >= DEFAULTS.offersPerBuyerPerDay) {
+  if (dailyCount >= config.offers_per_buyer_per_day) {
     throw new AppError('Alcanzaste el límite de ofertas por hoy.', 429);
   }
 
@@ -177,7 +180,7 @@ export async function createOffer(
     direction: 'buyer_to_seller',
     amountArs,
     status: 'pending',
-    expiresAt: new Date(Date.now() + DEFAULTS.offerTtlHours * 60 * 60 * 1000),
+    expiresAt: new Date(Date.now() + config.offer_ttl_hours * 60 * 60 * 1000),
   });
 
   const buyer = await User.findByPk(userId);
@@ -196,12 +199,15 @@ export async function createOffer(
 }
 
 export async function acceptOffer(userId: string, offerId: string): Promise<OfferView> {
-  const offer = await getActionableOffer(userId, offerId);
+  const [offer, config] = await Promise.all([
+    getActionableOffer(userId, offerId),
+    getConfigValues(),
+  ]);
 
   await offer.update({
     status: 'accepted',
     acceptedAt: new Date(),
-    paymentExpiresAt: new Date(Date.now() + DEFAULTS.offerPaymentTtlHours * 60 * 60 * 1000),
+    paymentExpiresAt: new Date(Date.now() + config.offer_payment_ttl_hours * 60 * 60 * 1000),
   });
 
   const creatorId = offer.direction === 'buyer_to_seller' ? offer.buyerId : offer.sellerId;
@@ -243,14 +249,17 @@ export async function counterOffer(
   offerId: string,
   amountArs: number
 ): Promise<OfferView> {
-  const offer = await getActionableOffer(userId, offerId);
+  const [offer, config] = await Promise.all([
+    getActionableOffer(userId, offerId),
+    getConfigValues(),
+  ]);
   const listing = offer.listing;
 
   if (!listing) {
     throw new AppError('No encontramos la publicación.', 404);
   }
 
-  assertOfferAmount(listing, amountArs);
+  assertOfferAmount(listing, amountArs, config.offer_max_discount_percent);
 
   await offer.update({ status: 'countered' });
 
@@ -264,7 +273,7 @@ export async function counterOffer(
     direction,
     amountArs,
     status: 'pending',
-    expiresAt: new Date(Date.now() + DEFAULTS.offerTtlHours * 60 * 60 * 1000),
+    expiresAt: new Date(Date.now() + config.offer_ttl_hours * 60 * 60 * 1000),
   });
 
   const creatorId = offer.direction === 'buyer_to_seller' ? offer.buyerId : offer.sellerId;

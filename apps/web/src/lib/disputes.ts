@@ -4,6 +4,7 @@ import {
   type DisputeReason,
   type DisputeStatus,
 } from '@revia/shared';
+import { apiFetch } from './api';
 import type { PublicSeller } from './listings';
 
 export { DISPUTE_REASON_LABELS, DISPUTE_STATUS_LABELS };
@@ -53,6 +54,9 @@ export interface Dispute {
   description: string;
   resolutionNotes: string | null;
   slaDueAt: string;
+  mediationStartedAt: string | null;
+  inMediation: boolean;
+  canExchangeMessages: boolean;
   resolvedAt: string | null;
   createdAt: string;
   buyer: PublicSeller | null;
@@ -84,6 +88,7 @@ export function disputeEventLabel(type: string): string {
     opened: 'Disputa abierta',
     message: 'Mensaje',
     evidence: 'Evidencia agregada',
+    mediation_started: 'Disputa en mediación',
     seller_offer: 'Oferta del vendedor',
     resolved_refund: 'Resuelta con reembolso',
     resolved_coupon: 'Resuelta con cupón',
@@ -91,4 +96,34 @@ export function disputeEventLabel(type: string): string {
   };
 
   return labels[type] ?? 'Actualización de la disputa';
+}
+export interface PrivateDisputeMessage {
+  id: string;
+  body: string;
+  senderRole: string;
+  senderName: string | null;
+  createdAt: string;
+}
+
+export async function getPrivateDisputeMessages(
+  disputeId: string
+): Promise<PrivateDisputeMessage[]> {
+  const data = await apiFetch<{ messages: PrivateDisputeMessage[] }>(
+    `/disputes/${disputeId}/private-messages`
+  );
+  return data.messages;
+}
+
+export async function sendPrivateDisputeMessage(
+  disputeId: string,
+  body: string
+): Promise<PrivateDisputeMessage> {
+  const data = await apiFetch<{ message: PrivateDisputeMessage }>(
+    `/disputes/${disputeId}/private-messages`,
+    {
+      method: 'POST',
+      body: JSON.stringify({ body }),
+    }
+  );
+  return data.message;
 }

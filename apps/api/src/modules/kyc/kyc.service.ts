@@ -211,6 +211,35 @@ async function applyStatus(input: {
   return saved;
 }
 
+export async function resolveManualKyc(
+  userId: string,
+  status: 'approved' | 'rejected',
+  reason: string | null
+): Promise<KycVerification> {
+  const record = await getLatestVerification(userId);
+
+  if (!record) {
+    throw new AppError('No encontramos una verificación para este usuario.', 404);
+  }
+
+  if (record.status !== 'manual_review') {
+    throw new AppError('La verificación no está pendiente de revisión manual.', 409);
+  }
+
+  const saved = await applyStatus({
+    userId,
+    status,
+    providerStatus: 'Manual review',
+    reason,
+  });
+
+  if (!saved) {
+    throw new AppError('No encontramos a ese usuario.', 404);
+  }
+
+  return saved;
+}
+
 export async function handleDiditWebhook(payload: DiditWebhookPayload): Promise<void> {
   if (payload.webhook_type && payload.webhook_type !== 'status.updated') {
     return;

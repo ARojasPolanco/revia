@@ -8,7 +8,7 @@ export default function PrivacyPage() {
       sections={[
         'Datos que recopilamos',
         'Uso de datos',
-        'Custodia y pagos',
+        'Pagos',
         'KYC y verificación de identidad',
         'Conservación y eliminación',
         'Derechos de las personas usuarias',

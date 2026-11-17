@@ -26,6 +26,7 @@ export class Listing extends Model<InferAttributes<Listing>, InferCreationAttrib
   declare publishedAt: CreationOptional<Date | null>;
   declare reviewedBy: CreationOptional<string | null>;
   declare reviewedAt: CreationOptional<Date | null>;
+  declare sellerArchivedAt: CreationOptional<Date | null>;
   declare isDeleted: CreationOptional<boolean>;
   declare createdAt: CreationOptional<Date>;
   declare updatedAt: CreationOptional<Date>;
@@ -109,6 +110,10 @@ Listing.init(
       allowNull: true,
     },
     reviewedAt: {
+      type: DataTypes.DATE,
+      allowNull: true,
+    },
+    sellerArchivedAt: {
       type: DataTypes.DATE,
       allowNull: true,
     },

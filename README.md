@@ -103,26 +103,29 @@ npm run dev:all
 
 ## Scripts previstos
 
-| Comando                   | Descripción                                              |
-| ------------------------- | -------------------------------------------------------- |
-| `npm run docker:up`       | Levanta PostgreSQL en `localhost:5433`.                  |
-| `npm run docker:down`     | Baja los contenedores.                                   |
-| `npm run docker:app`      | Levanta PostgreSQL + API + web en Docker.                |
-| `npm run dev`             | API en desarrollo.                                       |
-| `npm run dev:web`         | Next.js en desarrollo.                                   |
-| `npm run dev:free`        | Libera 3000/3001/4000 del proyecto y limpia `.next`.     |
-| `npm run dev:all`         | Libera puertos y levanta API + web juntos.               |
-| `npm run build`           | Build de API y web.                                      |
-| `npm run lint`            | ESLint.                                                  |
-| `npm run test`            | Tests de API.                                            |
-| `npm run test:web`        | Tests de web.                                            |
-| `npm run seed`            | Seed de desarrollo.                                      |
-| `npm run seed:dev`        | Crea usuarios demo para probar las pantallas protegidas. |
-| `npm run seed:categories` | Siembra la taxonomía de 8 rubros y sus atributos.        |
-| `npm run seed:admin`      | Crea admin inicial.                                      |
-| `npm run talo:smoke`      | Crea y simula un pago de $100 en Talo Sandbox.           |
-| `npm run smoke:fase5-6`   | Flujo real oferta → pago sandbox → entrega → completada. |
-| `npm run smoke:fase7`     | Procesa, paga y descarga un payout pendiente.            |
+| Comando                   | Descripción                                               |
+| ------------------------- | --------------------------------------------------------- |
+| `npm run docker:up`       | Levanta PostgreSQL en `localhost:5433`.                   |
+| `npm run docker:down`     | Baja los contenedores.                                    |
+| `npm run docker:app`      | Levanta PostgreSQL + API + web en Docker.                 |
+| `npm run dev`             | API en desarrollo.                                        |
+| `npm run dev:web`         | Next.js en desarrollo.                                    |
+| `npm run dev:free`        | Libera 3000/3001/4000 del proyecto y limpia `.next`.      |
+| `npm run dev:all`         | Libera puertos y levanta API + web juntos.                |
+| `npm run build`           | Build de API y web.                                       |
+| `npm run lint`            | ESLint.                                                   |
+| `npm run test`            | Tests de API.                                             |
+| `npm run test:web`        | Tests de web.                                             |
+| `npm run seed`            | Seed de desarrollo.                                       |
+| `npm run seed:dev`        | Crea usuarios demo para probar las pantallas protegidas.  |
+| `npm run seed:categories` | Siembra la taxonomía de 8 rubros y sus atributos.         |
+| `npm run seed:admin`      | Crea admin inicial.                                       |
+| `npm run seed:payments`   | Crea casos demo de pagos, disputa y reembolso.            |
+| `npm run talo:smoke`      | Crea y simula un pago de $100 en Talo Sandbox.            |
+| `npm run smoke:fase5-6`   | Flujo real oferta → pago sandbox → entrega → completada.  |
+| `npm run smoke:fase7`     | Procesa, paga y descarga un payout pendiente.             |
+| `npm run email:test`      | Envía verificación, reset y disputa de prueba por Resend. |
+| `npm run r2:smoke`        | Sube, lee y borra una imagen de prueba en R2.             |
 
 Los scripts definitivos se ajustan en la Fase 0.
 
@@ -146,7 +149,7 @@ Después de `npm run migrate`, ejecutá `npm run seed:dev`. Contraseña para tod
 
 `seed:dev` también crea **3 publicaciones demo activas** con las imágenes de `apps/web/public` (`/1.jpeg`, `/2.jpeg`, `/3.jpg`) para probar catálogo, detalle, feed y favoritos con fotos reales.
 
-Los avatares se guardan localmente en `apps/api/uploads/avatars` durante el desarrollo. En producción se migrarán a R2 o Cloudinary.
+Con las cinco variables `R2_*` cargadas, las fotos de publicaciones, avatares y evidencia de disputas se suben a Cloudflare R2; sin ellas (o en `NODE_ENV=test`) se guardan localmente en `apps/api/uploads/`. `R2_PUBLIC_URL` usa el subdominio `r2.dev` en desarrollo y debe apuntar al dominio propio/CDN en producción. Ver `docs/ARCHITECTURE.md` §7.
 
 ## Variables de entorno (referencia)
 
@@ -195,7 +198,6 @@ ADMIN_PASSWORD=
 
 ```env
 NEXT_PUBLIC_API_URL=http://localhost:4000/api/v1
-NEXT_PUBLIC_VAPID_PUBLIC_KEY=
 NEXT_PUBLIC_HCAPTCHA_SITE_KEY=
 ```
 

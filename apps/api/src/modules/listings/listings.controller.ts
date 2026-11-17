@@ -1,8 +1,15 @@
 import type { Request, Response } from 'express';
 import { z } from 'zod';
-import { LISTING_STATUSES, listListingsQuerySchema, uuidSchema } from '@revia/shared';
+import {
+  LISTING_DELETION_REASONS,
+  LISTING_STATUSES,
+  listListingsQuerySchema,
+  uuidSchema,
+} from '@revia/shared';
 import { catchAsync } from '../../errors/catchAsync.js';
 import { AppError } from '../../errors/appError.js';
+import { auditContext } from '../../utils/auditContext.js';
+import { recordAudit } from '../admin/audit.service.js';
 import * as listingsService from './listings.service.js';
 
 function parseId(value: string | undefined): string {
@@ -196,11 +203,25 @@ export const resumeListing = catchAsync(async (req: Request, res: Response) => {
 });
 
 export const deleteListing = catchAsync(async (req: Request, res: Response) => {
-  await listingsService.deleteListing(req.user!.id, parseId(req.params.id));
+  await listingsService.deleteListing(
+    req.user!.id,
+    parseId(req.params.id),
+    req.body as listingsService.DeleteListingInput,
+    auditContext(req)
+  );
 
   res.status(200).json({
     status: 'success',
     message: 'Publicación eliminada.',
+  });
+});
+
+export const archiveListing = catchAsync(async (req: Request, res: Response) => {
+  await listingsService.archiveListing(req.user!.id, parseId(req.params.id), auditContext(req));
+
+  res.status(200).json({
+    status: 'success',
+    message: 'Publicación archivada.',
   });
 });
 
@@ -233,8 +254,39 @@ export const adminListListings = catchAsync(async (req: Request, res: Response) 
   });
 });
 
+const deletedListingsQuerySchema = z
+  .object({
+    page: z.coerce.number().int().min(1).default(1),
+    limit: z.coerce.number().int().min(1).max(50).default(20),
+    reasonCode: z.enum(LISTING_DELETION_REASONS).optional(),
+  })
+  .strict();
+
+export const adminListDeletedListings = catchAsync(async (req: Request, res: Response) => {
+  const parsed = deletedListingsQuerySchema.safeParse(req.query);
+
+  if (!parsed.success) {
+    throw new AppError('Revisá los filtros e intentá de nuevo.', 422);
+  }
+
+  const result = await listingsService.listDeletedListings(parsed.data);
+
+  res.status(200).json({
+    status: 'success',
+    ...result,
+  });
+});
 export const approveListing = catchAsync(async (req: Request, res: Response) => {
   const listing = await listingsService.approveListing(req.user!.id, parseId(req.params.id));
+
+  await recordAudit({
+    actorId: req.user!.id,
+    action: 'listing.approved',
+    entityType: 'listing',
+    entityId: listing.id,
+    summary: `Aprobó la publicación "${listing.title}".`,
+    ...auditContext(req),
+  });
 
   res.status(200).json({
     status: 'success',
@@ -248,6 +300,16 @@ export const rejectListing = catchAsync(async (req: Request, res: Response) => {
     parseId(req.params.id),
     (req.body as { reason: string }).reason
   );
+
+  await recordAudit({
+    actorId: req.user!.id,
+    action: 'listing.rejected',
+    entityType: 'listing',
+    entityId: listing.id,
+    summary: `Rechazó la publicación "${listing.title}".`,
+    data: { reason: (req.body as { reason: string }).reason },
+    ...auditContext(req),
+  });
 
   res.status(200).json({
     status: 'success',
@@ -272,10 +334,22 @@ export const adminListReports = catchAsync(async (req: Request, res: Response) =
 });
 
 export const resolveReport = catchAsync(async (req: Request, res: Response) => {
-  await listingsService.resolveReport(
-    parseId(req.params.id),
-    (req.body as { status: 'resolved' | 'dismissed' }).status
-  );
+  const reportId = parseId(req.params.id);
+  const status = (req.body as { status: 'resolved' | 'dismissed' }).status;
+
+  await listingsService.resolveReport(reportId, status);
+
+  await recordAudit({
+    actorId: req.user!.id,
+    action: `listing_report.${status}`,
+    entityType: 'listing_report',
+    entityId: reportId,
+    summary:
+      status === 'resolved'
+        ? 'Resolvió una denuncia de publicación.'
+        : 'Desestimó una denuncia de publicación.',
+    ...auditContext(req),
+  });
 
   res.status(200).json({
     status: 'success',

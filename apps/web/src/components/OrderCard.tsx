@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { DELIVERY_LABELS, formatArs } from '@/lib/listings';
-import { formatDateTime, orderStatusLabel, type Order } from '@/lib/orders';
+import { buyerOrderStatusLabel, formatDateTime, orderStatusLabel, type Order } from '@/lib/orders';
 
 interface Props {
   order: Order;
@@ -24,7 +24,7 @@ function nextStepLabel(order: Order): string {
     if (order.status === 'disputed') {
       return 'Ver disputa';
     }
-    if (order.status === 'completed') {
+    if (['completed', 'payout_pending', 'paid_out'].includes(order.status)) {
       return 'Dejar reseña';
     }
     return 'Ver detalle';
@@ -79,7 +79,9 @@ export function OrderCard({ order, href }: Props) {
             {order.listing.title}
           </Link>
           <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-[11px] font-semibold text-neutral-600">
-            {orderStatusLabel(order.status)}
+            {order.role === 'buyer'
+              ? buyerOrderStatusLabel(order.status)
+              : orderStatusLabel(order.status)}
           </span>
         </div>
 

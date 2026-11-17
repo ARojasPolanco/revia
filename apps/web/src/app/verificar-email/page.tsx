@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useAuth } from '@/components/AuthProvider';
 import { ApiError, apiFetch } from '@/lib/api';
+import { readAuthNext, safeNextPath } from '@/lib/navigation';
 
 type Status = 'loading' | 'success' | 'error' | 'idle';
 
@@ -11,8 +12,12 @@ export default function VerifyEmailPage() {
   const { user, refresh } = useAuth();
   const requested = useRef(false);
   const [status, setStatus] = useState<Status>('loading');
-  const [message, setMessage] = useState('Verificando tu email…');
+  const [message, setMessage] = useState('Verificando tu email.');
   const [resending, setResending] = useState(false);
+  const [nextPath, setNextPath] = useState('/');
+
+  const loginHref =
+    nextPath === '/' ? '/ingresar' : `/ingresar?next=${encodeURIComponent(nextPath)}`;
 
   useEffect(() => {
     if (requested.current) {
@@ -20,7 +25,10 @@ export default function VerifyEmailPage() {
     }
 
     requested.current = true;
-    const token = new URLSearchParams(window.location.search).get('token');
+    const params = new URLSearchParams(window.location.search);
+    const token = params.get('token');
+    const next = safeNextPath(params.get('next') ?? readAuthNext());
+    setNextPath(next);
 
     if (!token) {
       setStatus('idle');
@@ -35,7 +43,11 @@ export default function VerifyEmailPage() {
       .then(async () => {
         await refresh();
         setStatus('success');
-        setMessage('Email verificado. Ya podés usar tu cuenta.');
+        setMessage(
+          next === '/'
+            ? 'Email verificado. Ya podés usar tu cuenta.'
+            : 'Email verificado. Ingresá y volvés a la publicación para terminar la compra.'
+        );
       })
       .catch((caught) => {
         setStatus('error');
@@ -73,9 +85,9 @@ export default function VerifyEmailPage() {
         {status === 'success' ? (
           <Link
             className="mt-5 block text-sm font-semibold text-teal-700"
-            href={user ? '/configuracion' : '/ingresar'}
+            href={user ? '/configuracion' : loginHref}
           >
-            {user ? 'Ir a mi cuenta' : 'Iniciar sesión'}
+            {user ? 'Ir a mi cuenta' : nextPath === '/' ? 'Iniciar sesión' : 'Ingresar y volver'}
           </Link>
         ) : null}
 
@@ -91,7 +103,7 @@ export default function VerifyEmailPage() {
         ) : null}
 
         {status === 'idle' ? (
-          <Link className="mt-5 block text-sm font-semibold text-teal-700" href="/ingresar">
+          <Link className="mt-5 block text-sm font-semibold text-teal-700" href={loginHref}>
             Volver a ingresar
           </Link>
         ) : null}

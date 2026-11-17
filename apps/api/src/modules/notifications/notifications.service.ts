@@ -2,6 +2,7 @@ import type { NotificationType } from '@revia/shared';
 import { logger } from '../../config/logger.js';
 import { AppError } from '../../errors/appError.js';
 import { Notification } from './notification.model.js';
+import { sendPushToUser } from '../push/push.service.js';
 
 export interface NotificationView {
   id: string;
@@ -33,12 +34,19 @@ export async function createNotification(input: {
   data?: Record<string, unknown>;
 }): Promise<void> {
   try {
-    await Notification.create({
+    const notification = await Notification.create({
       userId: input.userId,
       type: input.type,
       title: input.title.slice(0, 140),
       body: input.body,
       data: input.data ?? {},
+    });
+
+    void sendPushToUser(input.userId, {
+      title: notification.title,
+      body: notification.body,
+      url: typeof input.data?.url === 'string' ? input.data.url : '/notificaciones',
+      tag: notification.type,
     });
   } catch (error) {
     logger.error('No se pudo crear la notificación', {

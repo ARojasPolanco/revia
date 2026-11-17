@@ -84,6 +84,14 @@ export function orderStatusLabel(status: string): string {
   return ORDER_STATUS_LABELS[status as OrderStatus] ?? status;
 }
 
+export function buyerOrderStatusLabel(status: string): string {
+  if (status === 'payout_pending' || status === 'paid_out') {
+    return 'Completado';
+  }
+
+  return orderStatusLabel(status);
+}
+
 export function orderEventLabel(type: string): string {
   return ORDER_EVENT_LABELS[type] ?? 'Actualización de la orden';
 }

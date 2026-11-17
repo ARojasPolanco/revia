@@ -4,8 +4,9 @@ import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useAuth } from '@/components/AuthProvider';
 import { useDialog } from '@/components/DialogProvider';
-import { AdminTabs, PageHeader } from '@/components/PageHeader';
+import { PageHeader } from '@/components/PageHeader';
 import { ProtectedRoute } from '@/components/ProtectedRoute';
+import { startAdminDisputeMediation } from '@/lib/admin';
 import { ApiError, apiFetch } from '@/lib/api';
 import { disputeStatusLabel, type Dispute } from '@/lib/disputes';
 import { formatArs } from '@/lib/listings';
@@ -40,6 +41,33 @@ function AdminDisputesContent() {
   useEffect(() => {
     void load();
   }, [load]);
+
+  async function mediate(dispute: Dispute) {
+    const confirmed = await confirm({
+      title: 'Pasar a mediación',
+      message:
+        'Se cierra la conversación directa entre comprador y vendedor. Desde ese momento solo pueden comunicarse con soporte por los hilos privados.',
+      confirmLabel: 'Pasar a mediación',
+    });
+
+    if (!confirmed) {
+      return;
+    }
+
+    setBusyId(dispute.id);
+    setError(null);
+    setMessage(null);
+
+    try {
+      await startAdminDisputeMediation(dispute.id);
+      await load();
+      setMessage('La disputa pasó a mediación.');
+    } catch (caught) {
+      setError(caught instanceof ApiError ? caught.message : 'No se pudo iniciar la mediación.');
+    } finally {
+      setBusyId(null);
+    }
+  }
 
   async function resolve(
     dispute: Dispute,
@@ -142,7 +170,6 @@ function AdminDisputesContent() {
   return (
     <main className="mx-auto flex min-h-screen w-full max-w-4xl flex-col gap-5 px-5 py-12">
       <PageHeader description="Resolver reclamos con SLA de 72 horas." title="Disputas" />
-      <AdminTabs current="/admin/disputas" role={user?.role} />
 
       <p className="rounded-xl border border-neutral-200 bg-neutral-50 px-3 py-2 text-xs text-neutral-600">
         Los reembolsos con dinero se procesan por la pasarela y pueden quedar pendientes de
@@ -179,7 +206,7 @@ function AdminDisputesContent() {
               <div>
                 <Link
                   className="text-sm font-bold text-neutral-900 underline-offset-2 hover:underline"
-                  href={`/disputas/${dispute.id}`}
+                  href={`/admin/disputas/${dispute.id}`}
                 >
                   {dispute.order.title}
                 </Link>
@@ -188,9 +215,16 @@ function AdminDisputesContent() {
                   {dispute.seller?.fullName ?? '-'}
                 </p>
               </div>
-              <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-900">
-                {disputeStatusLabel(dispute.status)}
-              </span>
+              <div className="flex flex-wrap gap-2">
+                <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-900">
+                  {disputeStatusLabel(dispute.status)}
+                </span>
+                {dispute.inMediation ? (
+                  <span className="rounded-full bg-sky-50 px-2 py-0.5 text-xs font-semibold text-sky-800">
+                    En mediación
+                  </span>
+                ) : null}
+              </div>
             </div>
 
             <p className="text-sm text-neutral-600">{dispute.description}</p>
@@ -200,6 +234,16 @@ function AdminDisputesContent() {
             </p>
 
             <div className="flex flex-wrap gap-2">
+              {!dispute.inMediation ? (
+                <button
+                  className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-1.5 text-xs font-semibold text-amber-900 disabled:opacity-60"
+                  type="button"
+                  onClick={() => void mediate(dispute)}
+                  disabled={busyId !== null}
+                >
+                  Pasar a mediación
+                </button>
+              ) : null}
               <button
                 className="rounded-lg bg-teal-700 px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-60"
                 type="button"

@@ -4,8 +4,10 @@ import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
+import { Clock3, ShieldCheck, ShoppingBag, Undo2 } from 'lucide-react';
 import { useAuth } from '@/components/AuthProvider';
 import { useDialog } from '@/components/DialogProvider';
+import { Modal } from '@/components/Modal';
 import { ActionLink } from '@/components/PageHeader';
 import { VerifiedBadge } from '@/components/VerifiedBadge';
 import { ZoomableImage } from '@/components/ZoomableImage';
@@ -23,7 +25,7 @@ import type { Coupon } from '@/lib/coupons';
 export default function ListingDetailPage() {
   const params = useParams<{ id: string }>();
   const router = useRouter();
-  const { user } = useAuth();
+  const { user, loading: authLoading } = useAuth();
   const { prompt, confirm } = useDialog();
   const [listing, setListing] = useState<Listing | null>(null);
   const [categories, setCategories] = useState<Category[]>([]);
@@ -49,6 +51,8 @@ export default function ListingDetailPage() {
   const [orderError, setOrderError] = useState<string | null>(null);
   const [coupons, setCoupons] = useState<Coupon[]>([]);
   const [couponId, setCouponId] = useState('');
+  const [purchaseAuthOpen, setPurchaseAuthOpen] = useState(false);
+  const [buyIntent, setBuyIntent] = useState(false);
 
   useEffect(() => {
     const id = typeof params.id === 'string' ? params.id : '';
@@ -80,13 +84,37 @@ export default function ListingDetailPage() {
   }, [user, listing]);
 
   useEffect(() => {
-    const id = new URLSearchParams(window.location.search).get('offerId');
+    const params = new URLSearchParams(window.location.search);
+    const id = params.get('offerId');
 
     if (id) {
       setOfferId(id);
       setCheckoutOpen(true);
     }
+
+    if (params.get('buy') === '1') {
+      setBuyIntent(true);
+    }
   }, []);
+
+  useEffect(() => {
+    if (!buyIntent || authLoading) {
+      return;
+    }
+
+    if (!user) {
+      setPurchaseAuthOpen(true);
+      return;
+    }
+
+    if (!listing || listing.status !== 'active' || listing.seller?.id === user.id) {
+      return;
+    }
+
+    if (user.emailVerified && user.onboardingCompleted) {
+      setCheckoutOpen(true);
+    }
+  }, [authLoading, buyIntent, listing, user]);
 
   useEffect(() => {
     if (listing && !deliveryMode) {
@@ -263,7 +291,7 @@ export default function ListingDetailPage() {
       title: 'Confirmar compra',
       message: `Vas a comprar "${listing.title}" por ${formatArs(
         quote.totalAmountArs
-      )} con ${DELIVERY_LABELS[deliveryMode] ?? deliveryMode}. El dinero queda en custodia de REVIA hasta que confirmes la recepción.`,
+      )} con ${DELIVERY_LABELS[deliveryMode] ?? deliveryMode}. Podés reclamar dentro de las 48 h desde la entrega si algo no sale como acordado.`,
       confirmLabel: 'Confirmar compra',
     });
 
@@ -336,8 +364,10 @@ export default function ListingDetailPage() {
     user && !isOwner && (!user.emailVerified || !user.onboardingCompleted)
   );
   const listingPath = `/publicaciones/${listing.id}`;
-  const loginHref = `/ingresar?next=${encodeURIComponent(listingPath)}`;
-  const onboardingHref = `/completar-perfil?next=${encodeURIComponent(listingPath)}`;
+  const buyPath = `${listingPath}?buy=1`;
+  const loginHref = `/ingresar?next=${encodeURIComponent(buyPath)}`;
+  const registerHref = `/registro?next=${encodeURIComponent(buyPath)}`;
+  const onboardingHref = `/completar-perfil?next=${encodeURIComponent(buyPath)}`;
 
   return (
     <main className="mx-auto flex min-h-screen w-full max-w-5xl flex-col gap-6 px-5 py-12">
@@ -399,11 +429,24 @@ export default function ListingDetailPage() {
               {CONDITION_LABELS[listing.condition] ?? listing.condition} · {listing.location}
             </p>
 
+            {!isOwner && listing.status === 'active' ? (
+              <div className="mt-4 rounded-xl border border-teal-200 bg-teal-50 p-3">
+                <p className="flex items-center gap-1.5 text-xs font-bold text-teal-950">
+                  <ShieldCheck aria-hidden="true" size={15} />
+                  Compra protegida por REVIA
+                </p>
+                <p className="mt-1 text-[11px] leading-relaxed text-teal-900">
+                  Pagás de forma segura dentro de REVIA. Si el artículo no llega o no coincide con
+                  la publicación, tenés 48 h desde la entrega para abrir un reclamo.
+                </p>
+              </div>
+            ) : null}
+
             <div className="mt-4 flex flex-col gap-2">
               {needsAccountSetup ? (
                 <div className="rounded-xl border border-amber-200 bg-amber-50 p-3">
                   <p className="text-xs font-semibold text-amber-950">
-                    Completá tu cuenta para comprar, ofertar o contactar.
+                    Ya casi comprás: completá tu cuenta para seguir.
                   </p>
                   <div className="mt-2 flex flex-col gap-2 sm:flex-row">
                     {!user?.onboardingCompleted ? (
@@ -426,8 +469,24 @@ export default function ListingDetailPage() {
                   type="button"
                   onClick={() => setCheckoutOpen((value) => !value)}
                 >
-                  {checkoutOpen ? 'Cerrar checkout' : 'Comprar'}
+                  {checkoutOpen ? 'Cerrar checkout' : 'Comprar ahora'}
                 </button>
+              ) : null}
+
+              {!user && listing.status === 'active' ? (
+                <>
+                  <button
+                    className="w-full rounded-xl bg-teal-700 px-4 py-3 text-sm font-bold text-white"
+                    type="button"
+                    onClick={() => setPurchaseAuthOpen(true)}
+                  >
+                    Comprar ahora
+                  </button>
+                  <p className="flex items-center justify-center gap-1.5 text-[11px] font-semibold text-neutral-500">
+                    <Clock3 aria-hidden="true" size={13} />
+                    Cuenta gratis en 2 minutos · Volvés a esta publicación
+                  </p>
+                </>
               ) : null}
 
               {checkoutOpen && canBuy ? (
@@ -537,8 +596,8 @@ export default function ListingDetailPage() {
                         {orderCreating ? 'Iniciando compra.' : 'Confirmar compra'}
                       </button>
                       <p className="text-[11px] leading-relaxed text-neutral-500">
-                        El dinero queda en custodia de REVIA hasta que confirmes la recepción. La
-                        Tasa de REVIA se calcula sobre el precio del artículo.
+                        La Tasa de REVIA se calcula sobre el precio del artículo y ya está incluida
+                        en el total.
                       </p>
                     </>
                   ) : null}
@@ -628,15 +687,6 @@ export default function ListingDetailPage() {
                 </Link>
               ) : null}
 
-              {!user ? (
-                <Link
-                  className="w-full rounded-xl border border-neutral-300 px-4 py-3 text-center text-sm font-semibold text-neutral-800"
-                  href={loginHref}
-                >
-                  Ingresá para comprar, ofertar o contactar
-                </Link>
-              ) : null}
-
               {offerError ? (
                 <p className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">
                   {offerError}
@@ -723,6 +773,74 @@ export default function ListingDetailPage() {
           ) : null}
         </section>
       </div>
+
+      <Modal
+        description="Creá tu cuenta gratis y volvés automáticamente a esta publicación para terminar la compra."
+        footer={
+          <>
+            <Link
+              className="w-full rounded-xl border border-neutral-300 px-4 py-2.5 text-center text-sm font-semibold text-neutral-800 sm:w-auto"
+              href={loginHref}
+            >
+              Ya tengo cuenta
+            </Link>
+            <Link
+              className="w-full rounded-xl bg-teal-700 px-4 py-2.5 text-center text-sm font-bold text-white sm:w-auto"
+              href={registerHref}
+            >
+              Crear cuenta y volver
+            </Link>
+          </>
+        }
+        icon={<ShoppingBag aria-hidden="true" className="h-5 w-5" strokeWidth={1.75} />}
+        onClose={() => setPurchaseAuthOpen(false)}
+        open={purchaseAuthOpen}
+        size="md"
+        title="Comprá en REVIA en 2 minutos"
+      >
+        <ol className="flex flex-col gap-3">
+          {[
+            {
+              title: 'Creá tu cuenta',
+              body: 'Nombre, email, contraseña y fecha de nacimiento. Es gratis.',
+            },
+            {
+              title: 'Verificá tu email',
+              body: 'Te enviamos un link. Después ingresás y te traemos de vuelta acá.',
+            },
+            {
+              title: 'Pagá protegido',
+              body: 'Pagás dentro de REVIA y tenés 48 h desde la entrega para reclamar si algo no sale como acordado.',
+            },
+          ].map((step, index) => (
+            <li className="flex gap-3" key={step.title}>
+              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-teal-50 text-xs font-black text-teal-900">
+                {index + 1}
+              </span>
+              <div>
+                <p className="text-sm font-bold text-neutral-900">{step.title}</p>
+                <p className="mt-0.5 text-xs leading-relaxed text-neutral-600">{step.body}</p>
+              </div>
+            </li>
+          ))}
+        </ol>
+
+        <div className="mt-4 grid grid-cols-3 gap-2">
+          {[
+            { icon: Clock3, label: '2 minutos' },
+            { icon: ShieldCheck, label: 'Pago protegido' },
+            { icon: Undo2, label: '48 h para reclamar' },
+          ].map(({ icon: Icon, label }) => (
+            <div
+              className="flex flex-col items-center gap-1 rounded-xl border border-neutral-200 bg-neutral-50 px-2 py-2.5 text-center"
+              key={label}
+            >
+              <Icon aria-hidden="true" className="text-teal-700" size={16} />
+              <span className="text-[10px] font-bold text-neutral-700">{label}</span>
+            </div>
+          ))}
+        </div>
+      </Modal>
     </main>
   );
 }

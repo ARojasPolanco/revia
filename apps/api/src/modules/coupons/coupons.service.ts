@@ -1,8 +1,8 @@
 import crypto from 'node:crypto';
 import { Op } from 'sequelize';
 import type { Transaction } from 'sequelize';
-import { DEFAULTS } from '@revia/shared';
 import { AppError } from '../../errors/appError.js';
+import { getConfigValues } from '../config/config.service.js';
 import { Coupon } from './coupon.model.js';
 import { CouponRedemption } from './couponRedemption.model.js';
 
@@ -55,7 +55,7 @@ export async function issueCouponForUser(
     throw new AppError('El monto del cupón no es válido.', 422);
   }
 
-  const code = await generateUniqueCode(transaction);
+  const [code, config] = await Promise.all([generateUniqueCode(transaction), getConfigValues()]);
   const coupon = await Coupon.create(
     {
       userId,
@@ -63,7 +63,7 @@ export async function issueCouponForUser(
       amountArs,
       status: 'active',
       sourceDisputeId: sourceDisputeId ?? null,
-      expiresAt: new Date(Date.now() + DEFAULTS.couponExpiryDays * 24 * 60 * 60 * 1000),
+      expiresAt: new Date(Date.now() + config.coupon_expiry_days * 24 * 60 * 60 * 1000),
     },
     { transaction }
   );

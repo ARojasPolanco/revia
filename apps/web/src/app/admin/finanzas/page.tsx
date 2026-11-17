@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useAuth } from '@/components/AuthProvider';
 import { useDialog } from '@/components/DialogProvider';
 import { FinancePayoutCard } from '@/components/FinancePayoutCard';
-import { ActionButton, AdminTabs, PageHeader } from '@/components/PageHeader';
+import { ActionButton, PageHeader } from '@/components/PageHeader';
 import { ProtectedRoute } from '@/components/ProtectedRoute';
 import { ApiError, apiFetch } from '@/lib/api';
 import { formatArs } from '@/lib/listings';
@@ -204,7 +204,6 @@ function FinanceContent() {
         description="Cola de payouts, bloqueos, comprobantes y conciliación."
         title="Finanzas"
       />
-      <AdminTabs current="/admin/finanzas" role={user?.role} />
 
       <section className="grid gap-3 sm:grid-cols-4">
         <article className="rounded-2xl border border-neutral-200 bg-white p-4 shadow-sm">

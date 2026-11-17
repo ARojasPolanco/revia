@@ -4,13 +4,13 @@ Tablero vivo del proyecto. Se actualiza al empezar y al terminar cada tarea. Si 
 
 ## Estado actual
 
-- **Fase:** Fase 8 completada en local (disputas, reembolsos, cupones y reseñas). La siguiente es la Fase 9 (PWA, push y emails).
-- **Repo:** `REVIA-fullstack`, rama `dev`, con Fase 0 en `main` y Fases 1-8 en `dev`.
+- **Fase:** Fase 10 y Fase 10.5 implementadas en local (admin, métricas, pagos unificados, configuración solo lectura y auditoría). Pendiente smoke push de Fase 9 en Android/desktop/iOS. La siguiente es la Fase 11.
+- **Repo:** `REVIA-fullstack`, rama `dev`, con Fase 0 en `main` y Fases 1-10 + 10.5 en `dev`.
 - **Alcance:** MVP C2C local en Bahía Blanca, ARS, Tasa de REVIA 7% + $500, custodia y payouts manuales.
-- **Documentos creados:** `AGENTS.md`, `TASK.md`, `docs/SPEC.md`, `docs/ARCHITECTURE.md`, `docs/API.md`, `docs/DECISIONS.md`, `README.md`.
-- **Decisiones abiertas:** ninguna. D-026 a D-036 cerradas.
+- **Documentos creados:** `AGENTS.md`, `TASK.md`, `docs/SPEC.md`, `docs/ARCHITECTURE.md`, `docs/API.md`, `docs/DECISIONS.md`, `docs/PAYMENTS-OPS.md`, `README.md`.
+- **Decisiones abiertas:** ninguna sobre Pagos; D-056 a D-058 implementadas y configuración en solo lectura.
 - **Riesgo principal:** operación manual de payouts y dependencia de Talo (solo transferencia).
-- **Última actualización:** 2026-11-10.
+- **Última actualización:** 2026-11-14.
 
 ## Ajustes visuales en curso (2026-11-10)
 
@@ -26,6 +26,7 @@ Tablero vivo del proyecto. Se actualiza al empezar y al terminar cada tarea. Si 
 - Cobros del vendedor aceptan **alias** o CBU/CVU; finanzas ve el dato completo (con copiar) en la cola de payouts, mientras el vendedor sigue viendo la versión enmascarada.
 - Comprador: "Empezar a vender" lleva a verificación de identidad; el home ya no muestra el aviso permanente de KYC.
 - Home con scroll infinito sobre `/listings` paginado, deduplicación, spinner de carga inicial y de siguientes páginas, y reintento ante error.
+- Identidad visual aplicada: isotipo de cintas planas en header/footer, favicon/PWA y metadatos con teal, menta y tinta.
 - Categorías globales bajo el header: mega-menú al hover en desktop (íconos + subcategorías) y pills directas en mobile.
 - Home limpio: sin CTAs duplicados ni grilla de categorías en el cuerpo; foco en feed de publicaciones.
 - El catálogo lee `q`, `categoryId`, `condition`, precios y orden desde la URL para que buscador y categorías lleguen filtrados.
@@ -184,7 +185,7 @@ Tablero vivo del proyecto. Se actualiza al empezar y al terminar cada tarea. Si 
 - [x] Almacenamiento local de avatares en desarrollo (`apps/api/uploads/avatars`) servido desde `/uploads`.
 - [x] Campo `seller_verified_at` y badge "Perfil verificado"; el seed `vendedor@revia.test` lo muestra para pruebas.
 - [x] Disparar `seller_verified_at` en la primera orden `completed` (Fase 6).
-- [ ] Migrar avatares a R2 o Cloudinary para producción (el disco de Render es efímero).
+- [x] Avatares migrados a R2 con fallback local en dev/test (`config/r2.ts`); falta solo el dominio propio para producción.
 - [x] Historial de compras/ventas y auditoría de la orden (Fase 6).
 - [x] Comprobante de payout descargable (Fase 7).
 - [x] Errores: body-parser, CORS, Multer, Sequelize y PostgreSQL normalizados; mensajes Zod en español; rate limit global en español.
@@ -197,7 +198,7 @@ Tablero vivo del proyecto. Se actualiza al empezar y al terminar cada tarea. Si 
 - [x] Modelos `Category`, `CategoryAttribute`, `Listing`, `ListingPhoto`, `ListingReport`.
 - [x] Migración `005_listings` y seed idempotente de taxonomía (8 rubros, 35 subcategorías, 126 atributos).
 - [x] CRUD de publicaciones con estados (`draft`, `pending`, `active`, `rejected`, `paused`, `sold`, `deleted`).
-- [x] Upload de fotos (Multer + sharp, mínimo 3, máximo 10, WebP + thumbnail); almacenamiento local en dev, R2 pendiente para producción.
+- [x] Upload de fotos (Multer + sharp, mínimo 3, máximo 10, WebP + thumbnail); R2 con fallback local en dev/test.
 - [x] Validación de campos y atributos obligatorios por subcategoría.
 - [x] Moderación: cola, aprobar, rechazar con motivo y reenviar.
 - [x] Pausar, reanudar y eliminar (soft delete).
@@ -212,12 +213,12 @@ Tablero vivo del proyecto. Se actualiza al empezar y al terminar cada tarea. Si 
 - Taxonomía idempotente de 8 rubros / 35 subcategorías / 126 atributos (`npm run seed:categories`).
 - Modelos y asociaciones de categorías, publicaciones, fotos y denuncias.
 - Flujo completo: `draft` → 3+ fotos → `pending` → `active`, con rechazo y reenvío.
-- Fotos procesadas con `sharp` (1600 px + thumbnail 400 px, WebP) y servidas desde `/uploads`; en desarrollo se guardan localmente.
+- Fotos procesadas con `sharp` (1600 px + thumbnail 400 px, WebP); en dev/test se guardan localmente y con R2 configurado se suben al bucket.
 - Moderación mínima en `/admin/publicaciones` con aprobar/rechazar y denuncias; el panel admin completo queda para Fase 10.
 - Catálogo público básico y detalle con fotos, atributos, entrega, vendedor y badge verificado.
 - Tests: **47/47**; build, lint y migración `005` down/up en `revia` y `revia_test` verdes.
 - Smoke real: borrador → 3 fotos → `pending` → aprobación → visible en `GET /listings` con 3 fotos.
-- Pendiente para producción: mover fotos de publicaciones a R2/Cloudinary y ampliar filtros de catálogo en Fase 4.
+- R2 queda listo para producción: solo resta cambiar `R2_PUBLIC_URL` al dominio propio cuando esté disponible; pendiente ampliar filtros de catálogo en Fase 4.
 
 ## Fase 4 — Descubrimiento: búsqueda, feed, follows y favoritos
 
@@ -373,34 +374,88 @@ Tablero vivo del proyecto. Se actualiza al empezar y al terminar cada tarea. Si 
 
 **Objetivo:** notificar sin app nativa.
 
-- [ ] `manifest.webmanifest`, iconos y `sw.js`.
-- [ ] Suscripción Web Push con VAPID y permiso explícito.
-- [ ] Envío de push para eventos críticos.
-- [ ] Poda de suscripciones 404/410.
-- [ ] Emails Resend: solo verificación, reset y seguridad de cuenta. Operación, pagos, entregas, payouts y disputas van por in-app + push.
-- [ ] Página `/notificaciones` y preferencias.
-- [ ] Tests de push (mock) y emails.
+- [x] `manifest.webmanifest`, iconos y `sw.js`.
+- [x] Suscripción Web Push con VAPID y permiso explícito.
+- [x] Envío de push para eventos críticos.
+- [x] Poda de suscripciones 404/410.
+- [x] Emails Resend: verificación, reset, seguridad de cuenta y resolución de disputas. Resto de operación, pagos, entregas y payouts por in-app + push.
+- [x] Página `/notificaciones` y preferencias.
+- [x] Tests de push (mock) y emails.
 - [ ] Smoke en Android/desktop; documentar límites de iOS.
 
 **DoD:** push y emails funcionando en producción; PWA instalable.
+
+## Avance Fase 9 (2026-11-12)
+
+- Migración `011_push_subscriptions` y modelo `PushSubscription`.
+- Endpoints `/push/public-key`, `POST /push/subscribe`, `DELETE /push/subscribe` y `POST /push/test`.
+- Envío automático de push al persistir `notifications`; poda de suscripciones inválidas 404/410.
+- Registro global de `sw.js`, toggle de permisos y botón de prueba en `/notificaciones`; aviso si VAPID no está configurado.
+- Emails de cuenta y resolución de disputas actualizados a la identidad visual; sin emails automáticos del resto de operación.
+- `npm run email:test -- --to=...` envía verificación y reset de prueba por Resend.
+- Tests: **3 push API + 3 emails API + 18 web**; total **88 API + 18 web**.
+- Límite iOS: Web Push requiere iOS 16.4+ y REVIA instalada en la pantalla de inicio.
 
 ## Fase 10 — Admin completo y métricas
 
 **Objetivo:** operar REVIA desde un panel.
 
-- [ ] Shell admin con RBAC (`moderator`, `support`, `finance`, `admin`).
-- [ ] Dashboard de métricas.
-- [ ] Moderación de publicaciones y denuncias.
-- [ ] Usuarios y KYC.
-- [ ] Órdenes y reembolsos.
-- [ ] Payouts.
-- [ ] Disputas.
-- [ ] Configuración con whitelist.
-- [ ] Notificaciones masivas.
-- [ ] Auditoría.
-- [ ] Tests de permisos y endpoints admin.
+- [x] Shell admin con RBAC (`moderator`, `support`, `finance`, `admin`).
+- [x] Dashboard de métricas.
+- [x] Moderación de publicaciones y denuncias.
+- [x] Usuarios y KYC.
+- [x] Órdenes y reembolsos.
+- [x] Payouts.
+- [x] Disputas.
+- [x] Configuración con whitelist.
+- [x] Notificaciones masivas.
+- [x] Auditoría.
+- [x] Tests de permisos y endpoints admin.
 
 **DoD:** cada rol opera su área sin acceso cruzado indebido.
+
+## Avance Fase 10 (2026-11-13)
+
+- Shell `/admin` propio con navegación filtrada por rol; el header/footer público no se monta en `/admin`.
+- Dashboard con usuarios, publicaciones, órdenes, GMV, Tasa, payouts, disputas y verificaciones; serie diaria de 14 días.
+- Usuarios: búsqueda, filtros, detalle, cambio de rol, suspensión/reactivación con email y notificación.
+- KYC: cola de revisión manual y resolución aprobar/rechazar por admin o soporte.
+- Pedidos: listado, detalle, pago, payout, reembolsos e historial; reembolso total/parcial por admin o finanzas.
+- Configuración: endpoint público y panel de solo lectura; valores en `DEFAULT_CONFIG`. La tabla `config` no es fuente de verdad.
+- Notificaciones masivas por segmento (`all`, `buyers`, `sellers`, `role`) con persistencia y push.
+- Auditoría: tabla `audit_logs`, registro de acciones admin/finanzas y consulta paginada.
+- Migración `012_config_audit`.
+- Tests: **94 API + 18 web**; total **112**.
+
+## Fase 10.5 — Operación manual de pagos
+
+- [x] Documento de diseño `docs/PAYMENTS-OPS.md`.
+- [x] Estados operativos, semáforo, pestañas y permisos.
+- [x] Decisiones D-056, D-057 y D-058.
+- [x] Implementar vista derivada `/admin/pagos` y detalle único.
+- [x] Implementar acciones de dos pasos, reembolsos y casos.
+- [x] Dejar configuración en solo lectura.
+- [x] Tests de estados, colores, permisos, payouts y reembolsos parciales.
+- [x] Tests: **100 API + 18 web**; total **118**.
+- [x] Seed demo `npm run seed:payments` con casos listo, atención, proceso, disputa, reembolso y pagado.
+- [x] Evidencia de disputa limitada a comprador/vendedor; admin ve perfiles completos y tiene un hilo privado separado con cada parte.
+
+## Avance Fase 10.6 (2026-11-15)
+
+- Eliminación de publicaciones con motivo obligatorio y nota para `other`; snapshot en `listing_deletions`.
+- Publicaciones vendidas no se eliminan: se archivan con `seller_archived_at` y se ocultan de `Mis publicaciones`.
+- Auditoría `/admin/eliminadas` con motivos, vendedor, categoría, valor publicado y valor perdido.
+- Migración `014_listing_deletions`; acciones `listing.deleted` y `listing.archived` en auditoría.
+- Tests de motivos, snapshot, archivo de vendidas y endpoint admin.
+- Evidencia fotográfica de disputas por archivo (JPG/PNG/WebP hasta 5 MB), sin pedir URL.
+- Mediación de disputas: inicio manual por soporte o automático al vencer el SLA; cierre del chat directo y continuidad de evidencia e hilos privados.
+- Tests: **105 API + 18 web**; total **123**.
+
+## Hardening pre-deploy (2026-11-17)
+
+- Rate limit global de API elevado a 2000/15 min por IP; `/health` y `/uploads` quedan fuera del límite.
+- Límites separados: chat 900/15 min por usuario, uploads 60/15 min por usuario y código de entrega 10/15 min por usuario/orden.
+- El chat solo marca leído cuando cambia el último mensaje, para reducir polling innecesario.
 
 ## Fase 11 — Legales, hardening y deploy
 

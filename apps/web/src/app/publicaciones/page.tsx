@@ -1,7 +1,8 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import type { FormEvent } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { ListingCard } from '@/components/ListingCard';
 import { PageHeader } from '@/components/PageHeader';
 import { ApiError, apiFetch } from '@/lib/api';
@@ -14,6 +15,19 @@ interface Filters {
   minPrice: string;
   maxPrice: string;
   sort: string;
+}
+
+function filtersFromSearch(search: string): Filters {
+  const params = new URLSearchParams(search);
+
+  return {
+    q: params.get('q') ?? '',
+    categoryId: params.get('categoryId') ?? '',
+    condition: params.get('condition') ?? '',
+    minPrice: params.get('minPrice') ?? '',
+    maxPrice: params.get('maxPrice') ?? '',
+    sort: params.get('sort') ?? 'recent',
+  };
 }
 
 const emptyFilters: Filters = {
@@ -30,9 +44,30 @@ const inputClass =
 const labelClass = 'text-xs font-medium uppercase tracking-wide text-neutral-500';
 
 export default function ListingsPage() {
+  return (
+    <Suspense
+      fallback={
+        <main className="mx-auto flex min-h-screen w-full max-w-5xl flex-col gap-6 px-5 py-12">
+          <PageHeader
+            description="Artículos de segunda mano en Bahía Blanca."
+            title="Publicaciones"
+          />
+          <p className="text-sm text-neutral-500">Cargando publicaciones.</p>
+        </main>
+      }
+    >
+      <ListingsContent />
+    </Suspense>
+  );
+}
+
+function ListingsContent() {
+  const searchParams = useSearchParams();
+  const search = searchParams?.toString() ?? '';
+  const urlFilters = useMemo(() => filtersFromSearch(search), [search]);
   const [categories, setCategories] = useState<Category[]>([]);
-  const [draft, setDraft] = useState<Filters>(emptyFilters);
-  const [applied, setApplied] = useState<Filters>(emptyFilters);
+  const [draft, setDraft] = useState<Filters>(urlFilters);
+  const [applied, setApplied] = useState<Filters>(urlFilters);
   const [listings, setListings] = useState<Listing[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -44,19 +79,9 @@ export default function ListingsPage() {
   }, []);
 
   useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    const initial: Filters = {
-      q: params.get('q') ?? '',
-      categoryId: params.get('categoryId') ?? '',
-      condition: params.get('condition') ?? '',
-      minPrice: params.get('minPrice') ?? '',
-      maxPrice: params.get('maxPrice') ?? '',
-      sort: params.get('sort') ?? 'recent',
-    };
-
-    setDraft(initial);
-    setApplied(initial);
-  }, []);
+    setDraft(urlFilters);
+    setApplied(urlFilters);
+  }, [urlFilters]);
 
   const load = useCallback(async (filters: Filters) => {
     setLoading(true);

@@ -1,11 +1,18 @@
 import type { Metadata, Viewport } from 'next';
+import { Plus_Jakarta_Sans } from 'next/font/google';
 import type { ReactNode } from 'react';
+import { AppChrome } from '@/components/AppChrome';
 import { AuthProvider } from '@/components/AuthProvider';
 import { DialogProvider } from '@/components/DialogProvider';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
-import { SiteFooter } from '@/components/SiteFooter';
-import { SiteHeader } from '@/components/SiteHeader';
+import { ServiceWorkerRegister } from '@/components/ServiceWorkerRegister';
 import './globals.css';
+
+const sans = Plus_Jakarta_Sans({
+  subsets: ['latin'],
+  display: 'swap',
+  variable: '--font-plus-jakarta',
+});
 
 export const metadata: Metadata = {
   title: {
@@ -16,6 +23,14 @@ export const metadata: Metadata = {
     'Comprá y vendé artículos de segunda mano entre particulares en Bahía Blanca, con pago protegido y Tasa de REVIA.',
   applicationName: 'REVIA',
   manifest: '/manifest.webmanifest',
+  icons: {
+    icon: [
+      { url: '/icons/icon.svg', type: 'image/svg+xml' },
+      { url: '/icons/icon-192.png', sizes: '192x192', type: 'image/png' },
+      { url: '/icons/icon-512.png', sizes: '512x512', type: 'image/png' },
+    ],
+    apple: '/icons/apple-touch-icon.png',
+  },
   appleWebApp: {
     capable: true,
     title: 'REVIA',
@@ -24,7 +39,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: '#0f766e',
+  themeColor: '#7fa08f',
   width: 'device-width',
   initialScale: 1,
   maximumScale: 5,
@@ -32,14 +47,13 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: Readonly<{ children: ReactNode }>) {
   return (
-    <html lang="es-AR">
+    <html className={sans.variable} lang="es-AR">
       <body>
         <ErrorBoundary>
+          <ServiceWorkerRegister />
           <AuthProvider>
             <DialogProvider>
-              <SiteHeader />
-              {children}
-              <SiteFooter />
+              <AppChrome>{children}</AppChrome>
             </DialogProvider>
           </AuthProvider>
         </ErrorBoundary>

@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useAuth } from '@/components/AuthProvider';
-import { AdminTabs, PageHeader } from '@/components/PageHeader';
+import { PageHeader } from '@/components/PageHeader';
 import { ProtectedRoute } from '@/components/ProtectedRoute';
 import { ApiError, apiFetch } from '@/lib/api';
 import { formatArs } from '@/lib/listings';
@@ -53,7 +53,6 @@ function EarningsContent() {
         description="Tasas de REVIA reconocidas sobre ventas completadas."
         title="Ganancias"
       />
-      <AdminTabs current="/admin/ganancias" role={user?.role} />
 
       {loading ? <p className="text-sm text-neutral-500">Cargando ganancias.</p> : null}
 

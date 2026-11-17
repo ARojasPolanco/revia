@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import request from 'supertest';
+import sharp from 'sharp';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { app } from '../app.js';
 import { sequelize } from '../config/database.js';
@@ -312,6 +313,106 @@ describe('disputas, reembolsos, cupones y reseñas', () => {
     expect(
       offer.body.dispute.events.some((event: { type: string }) => event.type === 'seller_offer')
     ).toBe(true);
+  });
+
+  it('sube evidencia fotográfica sin pedir URL y rechaza archivos que no son imagen', async () => {
+    const { buyer, order } = await setupDispute({
+      buyerEmail: 'buyer-evidence-image@revia.test',
+    });
+    const opened = await openDispute(buyer, order.id);
+    const disputeId = opened.body.dispute.id as string;
+
+    const image = await sharp({
+      create: {
+        width: 32,
+        height: 32,
+        channels: 3,
+        background: { r: 15, g: 118, b: 110 },
+      },
+    })
+      .png()
+      .toBuffer();
+
+    const uploaded = await buyer
+      .post(`/api/v1/disputes/${disputeId}/evidence/image`)
+      .field('body', 'Foto de la mancha')
+      .attach('image', image, 'evidencia.png');
+
+    expect(uploaded.status).toBe(200);
+
+    const evidence = uploaded.body.dispute.evidence.find(
+      (item: { kind: string }) => item.kind === 'image'
+    );
+    expect(evidence.url).toContain('/uploads/disputes/');
+    expect(evidence.body).toBe('Foto de la mancha');
+
+    const rejected = await buyer
+      .post(`/api/v1/disputes/${disputeId}/evidence/image`)
+      .attach('image', Buffer.from('no es una imagen'), 'evidencia.txt');
+
+    expect(rejected.status).toBe(422);
+  });
+  it('pasa a mediación, cierra el chat directo y conserva evidencia y canal privado', async () => {
+    const { buyer, order } = await setupDispute({
+      buyerEmail: 'buyer-mediation-f8@revia.test',
+    });
+    const admin = await createAdmin('admin-mediation-f8@revia.test');
+    const opened = await openDispute(buyer, order.id);
+    const disputeId = opened.body.dispute.id as string;
+
+    const mediated = await admin
+      .post(`/api/v1/admin/disputes/${disputeId}/mediate`)
+      .send({ notes: 'No hubo acuerdo entre las partes.' });
+
+    expect(mediated.status).toBe(200);
+    expect(mediated.body.dispute.inMediation).toBe(true);
+    expect(mediated.body.dispute.mediationStartedAt).toBeTruthy();
+
+    const directMessage = await buyer
+      .post(`/api/v1/disputes/${disputeId}/messages`)
+      .send({ body: 'Mensaje directo durante la mediación.' });
+
+    expect(directMessage.status).toBe(409);
+    expect(directMessage.body.message).toContain('mediación');
+
+    const privateMessage = await buyer
+      .post(`/api/v1/disputes/${disputeId}/private-messages`)
+      .send({ body: 'Soporte, adjunto más detalles.' });
+
+    expect(privateMessage.status).toBe(201);
+
+    const evidence = await buyer.post(`/api/v1/disputes/${disputeId}/evidence`).send({
+      kind: 'link',
+      url: 'https://example.com/evidencia-mediacion.jpg',
+      body: 'Evidencia adicional para soporte',
+    });
+
+    expect(evidence.status).toBe(200);
+    expect(evidence.body.dispute.evidence).toHaveLength(1);
+
+    const adminDetail = await admin.get(`/api/v1/admin/disputes/${disputeId}`);
+    expect(adminDetail.status).toBe(200);
+    expect(adminDetail.body.dispute.inMediation).toBe(true);
+  });
+
+  it('inicia la mediación automáticamente al vencer el SLA', async () => {
+    const { buyer, order } = await setupDispute({
+      buyerEmail: 'buyer-mediation-due-f8@revia.test',
+    });
+    const opened = await openDispute(buyer, order.id);
+    const disputeId = opened.body.dispute.id as string;
+
+    await Dispute.update({ slaDueAt: new Date(Date.now() - 60_000) }, { where: { id: disputeId } });
+
+    const detail = await buyer.get(`/api/v1/disputes/${disputeId}`);
+    expect(detail.status).toBe(200);
+    expect(detail.body.dispute.inMediation).toBe(true);
+
+    const directMessage = await buyer
+      .post(`/api/v1/disputes/${disputeId}/messages`)
+      .send({ body: 'Mensaje fuera del plazo.' });
+
+    expect(directMessage.status).toBe(409);
   });
 
   it('resuelve con reembolso total de Talo y es idempotente', async () => {

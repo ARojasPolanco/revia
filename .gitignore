@@ -39,3 +39,7 @@ desktop.ini
 
 # Marketing local / propuestas visuales
 marketing/
+
+# Skills locales
+.agents/
+skills-lock.json

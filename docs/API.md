@@ -84,8 +84,9 @@ Reglas:
 | ------ | ---------------- | ------- | ----------------------------------------------------------- |
 | GET    | `/categories`    | público | Árbol de rubros/subcategorías con atributos.                |
 | GET    | `/config/public` | público | Tasa, tarifa punto medio, límites de oferta, fotos y cupón. |
-| GET    | `/config`        | admin   | Toda la configuración.                                      |
-| PUT    | `/config`        | admin   | Whitelist de claves; el resto 422.                          |
+| GET    | `/config`        | admin   | Valores efectivos y metadatos por clave. Solo lectura.      |
+
+`GET /config` devuelve `readOnly: true`, `values` y `rows`. Los valores se definen en `DEFAULT_CONFIG` en código y requieren deploy para cambiar. No existe endpoint de escritura desde el panel.
 
 ## 6. Publicaciones
 
@@ -93,7 +94,7 @@ Reglas:
 | ------ | ------------------------------- | ------------ | ---------------------------------------------------------------------------------------------------------------- |
 | GET    | `/listings`                     | público      | Catálogo activo con `q`, `categoryId`, `condition`, `minPrice`, `maxPrice`, `delivery`, `sort`, `page`, `limit`. |
 | GET    | `/listings/:id`                 | público      | Detalle activo/vendido; incluye vendedor, categoría y fotos.                                                     |
-| GET    | `/me/listings`                  | usuario      | Todas mis publicaciones con estado y motivo de rechazo.                                                          |
+| GET    | `/me/listings`                  | usuario      | Mis publicaciones no archivadas, con estado y motivo de rechazo.                                                 |
 | GET    | `/me/listings/:id`              | usuario      | Detalle de una publicación propia en cualquier estado.                                                           |
 | POST   | `/listings`                     | vendedor KYC | Crea la publicación en `draft`.                                                                                  |
 | PATCH  | `/listings/:id`                 | dueño        | Edita en `draft`, `rejected` o `paused`.                                                                         |
@@ -102,7 +103,8 @@ Reglas:
 | POST   | `/listings/:id/submit`          | dueño        | Valida atributos y mínimo 3 fotos; pasa a `pending`.                                                             |
 | POST   | `/listings/:id/pause`           | dueño        | Pausa una publicación activa.                                                                                    |
 | POST   | `/listings/:id/resume`          | dueño        | Reanuda una publicación pausada.                                                                                 |
-| DELETE | `/listings/:id`                 | dueño        | Soft delete.                                                                                                     |
+| DELETE | `/listings/:id`                 | dueño        | Soft delete con `reasonCode` y `reasonNote` opcional; no aplica a vendidas.                                      |
+| POST   | `/listings/:id/archive`         | dueño        | Archiva una publicación vendida sin borrar la orden ni su historial.                                             |
 | POST   | `/listings/:id/report`          | usuario      | Denuncia publicación (`reason` 5–500).                                                                           |
 | GET    | `/listings/:id/favorite`        | usuario      | Devuelve `{ favorite }` para el usuario autenticado.                                                             |
 | POST   | `/listings/:id/favorite`        | usuario      | Agrega a favoritos. Idempotente.                                                                                 |
@@ -112,6 +114,8 @@ Reglas:
 | GET    | `/me/feed`                      | usuario      | Novedades de vendedores seguidos.                                                                                |
 
 Estados: `draft`, `pending`, `active`, `rejected`, `paused`, `sold`, `deleted`.
+
+Motivos de eliminación: `sold_elsewhere`, `no_longer_selling`, `no_interest`, `wrong_price`, `mistaken_listing` y `other`. `other` requiere `reasonNote`.
 
 Flujo: `POST /listings` crea el borrador → `POST /listings/:id/photos` agrega imágenes → `POST /listings/:id/submit` envía a moderación → aprobación/rechazo desde admin. Las fotos se procesan con `sharp` (1600 px + thumbnail 400 px) y en desarrollo se sirven desde `/uploads`; producción usará R2/Cloudinary.
 
@@ -269,16 +273,26 @@ Reglas:
 
 ### Disputas
 
-| Método | Ruta                          | Auth           | Descripción                                     |
-| ------ | ----------------------------- | -------------- | ----------------------------------------------- |
-| POST   | `/orders/:id/dispute`         | comprador      | Abre disputa dentro de 48 h desde `delivered`.  |
-| GET    | `/disputes`                   | partes         | Disputas del comprador o vendedor.              |
-| GET    | `/disputes/:id`               | partes/support | Detalle, evidencia, mensajes y timeline.        |
-| POST   | `/disputes/:id/messages`      | partes/support | Envía un mensaje (`body`).                      |
-| POST   | `/disputes/:id/evidence`      | partes         | Agrega evidencia (`kind`, `url` o `body`).      |
-| POST   | `/disputes/:id/offer`         | vendedor       | Reembolso parcial o cubrir envío de devolución. |
-| GET    | `/admin/disputes?status=`     | support/admin  | Cola de disputas.                               |
-| POST   | `/admin/disputes/:id/resolve` | support/admin  | `refund_money`, `refund_coupon` o `reject`.     |
+| Método | Ruta                                   | Auth           | Descripción                                                       |
+| ------ | -------------------------------------- | -------------- | ----------------------------------------------------------------- |
+| POST   | `/orders/:id/dispute`                  | comprador      | Abre disputa dentro de 48 h desde `delivered`.                    |
+| GET    | `/disputes`                            | partes         | Disputas del comprador o vendedor.                                |
+| GET    | `/disputes/:id`                        | partes/support | Detalle, evidencia, mensajes y timeline.                          |
+| POST   | `/disputes/:id/messages`               | partes         | Mensaje directo solo durante el reclamo; se bloquea en mediación. |
+| POST   | `/disputes/:id/evidence`               | partes         | Evidencia por enlace o texto (`kind`, `url` o `body`).            |
+| POST   | `/disputes/:id/evidence/image`         | partes         | Evidencia fotográfica multipart `image` (JPG/PNG/WebP, 5 MB).     |
+| POST   | `/disputes/:id/offer`                  | vendedor       | Reembolso parcial o cubrir envío de devolución.                   |
+| GET    | `/disputes/:id/private-messages`       | partes         | Hilo privado entre la parte y soporte.                            |
+| POST   | `/disputes/:id/private-messages`       | partes         | Responde a soporte por el hilo privado.                           |
+| GET    | `/admin/disputes?status=`              | support/admin  | Cola de disputas.                                                 |
+| GET    | `/admin/disputes/:id`                  | support/admin  | Detalle con perfiles, evidencia y dos hilos.                      |
+| POST   | `/admin/disputes/:id/private-messages` | support/admin  | `party: buyer o seller`, `body`.                                  |
+| POST   | `/admin/disputes/:id/mediate`          | support/admin  | Pasa la disputa a mediación y cierra el chat directo.             |
+| POST   | `/admin/disputes/:id/resolve`          | support/admin  | `refund_money`, `refund_coupon` o `reject`.                       |
+
+La evidencia y los mensajes compartidos son del comprador y vendedor; soporte/admin pueden verlos para contexto, pero no cargar evidencia ni usar el mensaje general. Para comunicarse, usan un hilo privado por parte: comprador y vendedor no pueden leer el hilo del otro. Las fotos de evidencia se suben como archivo desde la app; no se pide una URL.
+
+La disputa pasa a mediación de forma manual (`/admin/disputes/:id/mediate`) o automática al vencer el SLA. Desde ese momento `POST /disputes/:id/messages` responde `409`, pero la evidencia y los hilos privados con soporte siguen disponibles. La vista expone `mediationStartedAt`, `inMediation` y `canExchangeMessages`.
 
 Body de apertura:
 
@@ -371,37 +385,55 @@ La respuesta incluye `message.flaggedContact`, `message.flaggedReasons` y `warni
 
 ## 13. Notificaciones y push
 
-| Método | Ruta                      | Auth    | Descripción                           |
-| ------ | ------------------------- | ------- | ------------------------------------- |
-| GET    | `/notifications`          | usuario | Listado paginado + `unreadCount`.     |
-| POST   | `/notifications/:id/read` | usuario | Marca una.                            |
-| POST   | `/notifications/read-all` | usuario | Marca todas.                          |
-| POST   | `/push/subscribe`         | usuario | Guarda suscripción Web Push (Fase 9). |
-| POST   | `/push/unsubscribe`       | usuario | Elimina suscripción (Fase 9).         |
-| GET    | `/push/public-key`        | público | Clave VAPID pública (Fase 9).         |
+| Método | Ruta                      | Auth    | Descripción                              |
+| ------ | ------------------------- | ------- | ---------------------------------------- |
+| GET    | `/notifications`          | usuario | Listado paginado + `unreadCount`.        |
+| POST   | `/notifications/:id/read` | usuario | Marca una.                               |
+| POST   | `/notifications/read-all` | usuario | Marca todas.                             |
+| GET    | `/push/public-key`        | usuario | Clave VAPID pública y disponibilidad.    |
+| POST   | `/push/subscribe`         | usuario | Guarda o actualiza suscripción Web Push. |
+| DELETE | `/push/subscribe`         | usuario | Elimina suscripción del dispositivo.     |
+| POST   | `/push/test`              | usuario | Envía un push de prueba al dispositivo.  |
 
 ## 14. Admin
 
-| Método | Ruta                             | Rol       | Descripción                            |
-| ------ | -------------------------------- | --------- | -------------------------------------- |
-| GET    | `/admin/metrics`                 | admin     | KPIs y series.                         |
-| GET    | `/admin/listings?status=pending` | moderator | Cola de moderación (cualquier estado). |
-| POST   | `/admin/listings/:id/approve`    | moderator | Aprueba (`pending` → `active`).        |
-| POST   | `/admin/listings/:id/reject`     | moderator | Rechaza con motivo (`reason` 5–500).   |
-| GET    | `/admin/reports?status=open`     | moderator | Denuncias de publicaciones.            |
-| POST   | `/admin/reports/:id/resolve`     | moderator | `resolved` o `dismissed`.              |
-| GET    | `/admin/users`                   | admin     | Búsqueda y filtros.                    |
-| PATCH  | `/admin/users/:id`               | admin     | Suspender/reactivar, rol.              |
-| GET    | `/admin/orders`                  | support   | Órdenes con filtros.                   |
-| POST   | `/admin/orders/:id/refund`       | finance   | Reembolso total/parcial.               |
-| GET    | `/admin/payouts`                 | finance   | Cola.                                  |
-| POST   | `/admin/payouts/:id/mark-paid`   | finance   | Transferencia realizada.               |
-| GET    | `/admin/disputes`                | support   | Bandeja.                               |
-| POST   | `/admin/disputes/:id/resolve`    | support   | Resolución.                            |
-| GET    | `/admin/reports`                 | moderator | Denuncias.                             |
-| POST   | `/admin/reports/:id/resolve`     | moderator | Resolución.                            |
-| POST   | `/admin/notifications/broadcast` | admin     | Aviso masivo.                          |
-| GET    | `/admin/audit-logs`              | admin     | Auditoría.                             |
+| Método | Ruta                                     | Rol                     | Descripción                                                 |
+| ------ | ---------------------------------------- | ----------------------- | ----------------------------------------------------------- |
+| GET    | `/admin/metrics`                         | admin                   | KPIs y serie de 14 días.                                    |
+| GET    | `/admin/users`                           | admin                   | Búsqueda por `q`, `role`, `status`, `kycStatus`.            |
+| GET    | `/admin/users/:id`                       | admin                   | Detalle, KYC y actividad.                                   |
+| PATCH  | `/admin/users/:id`                       | admin                   | `isSuspended`, `role`, `reason`. No permite auto-cambio.    |
+| GET    | `/admin/kyc?status=manual_review`        | admin, support          | Cola de verificaciones.                                     |
+| POST   | `/admin/kyc/:userId/review`              | admin, support          | `approved` o `rejected` con motivo.                         |
+| GET    | `/admin/payments?tab=ready`              | admin, support, finance | Bandeja operativa derivada: estados, severidad y acciones.  |
+| GET    | `/admin/payments/:orderId`               | admin, support, finance | Detalle único con timeline, disputa, reembolsos y permisos. |
+| POST   | `/admin/payments/:orderId/start`         | admin, finance          | Inicia el pago (pasa a “Pago en proceso”).                  |
+| POST   | `/admin/payments/:orderId/confirm`       | admin, finance          | Confirma transferencia con `operationId`.                   |
+| POST   | `/admin/payments/:orderId/retry`         | admin, finance          | Reintenta un pago fallido con `reason`.                     |
+| POST   | `/admin/payments/:orderId/notify-seller` | admin, finance          | Avisa al vendedor qué dato falta para cobrar.               |
+| GET    | `/admin/orders`                          | admin, support, finance | Órdenes con `q`, `status`, paginación.                      |
+| GET    | `/admin/orders/:id`                      | admin, support, finance | Detalle, pago, payout, reembolsos e historial.              |
+| POST   | `/admin/orders/:id/refund`               | admin, finance          | Reembolso total o parcial con `amountArs` y `reason`.       |
+| GET    | `/admin/listings?status=pending`         | admin, moderator        | Cola de moderación.                                         |
+| GET    | `/admin/listings/deleted`                | admin, moderator        | Auditoría paginada de eliminadas, motivos y valor perdido.  |
+| POST   | `/admin/listings/:id/approve`            | admin, moderator        | Aprueba (`pending` → `active`).                             |
+| POST   | `/admin/listings/:id/reject`             | admin, moderator        | Rechaza con motivo (`reason` 5–500).                        |
+| GET    | `/admin/reports?status=open`             | admin, moderator        | Denuncias de publicaciones.                                 |
+| POST   | `/admin/reports/:id/resolve`             | admin, moderator        | `resolved` o `dismissed`.                                   |
+| GET    | `/admin/payouts`                         | admin, finance          | Cola.                                                       |
+| POST   | `/admin/payouts/:id/mark-paid`           | admin, finance          | Transferencia realizada.                                    |
+| GET    | `/admin/disputes`                        | admin, support          | Bandeja.                                                    |
+| GET    | `/admin/disputes/:id`                    | admin, support          | Perfiles, evidencia y dos hilos privados.                   |
+| POST   | `/admin/disputes/:id/private-messages`   | admin, support          | Mensaje privado al comprador o vendedor.                    |
+| POST   | `/admin/disputes/:id/resolve`            | admin, support          | Resolución.                                                 |
+| GET    | `/admin/reviews/reports`                 | admin, support          | Denuncias de reseñas.                                       |
+| POST   | `/admin/reviews/reports/:id/resolve`     | admin, support          | Resolución.                                                 |
+| POST   | `/admin/notifications/broadcast`         | admin                   | Aviso masivo (`all`, `buyers`, `sellers`, `role`).          |
+| GET    | `/admin/audit-logs`                      | admin                   | Auditoría con `q`, `action`, `entityType`, `actorId`.       |
+
+Cada acción administrativa relevante registra un evento en `audit_logs` con actor, entidad, resumen, datos, IP y user agent. El aviso masivo persiste `notifications` y luego envía push a las suscripciones de cada destinatario.
+
+`/admin/payments` no reemplaza las entidades: deriva un estado operativo por venta. Las pestañas son `ready`, `processing`, `attention`, `no_pay`, `paid` y `all`. Los estados posibles incluyen `listo_para_pagar`, `pago_en_proceso`, `requiere_accion`, `pago_fallido`, `no_pagar`, `pagado`, `reembolsado` y `cerrado`. El detalle devuelve `permissions` para que la UI no infiera acciones.
 
 ## 15. Webhooks
 

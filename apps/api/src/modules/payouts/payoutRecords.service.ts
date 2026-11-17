@@ -1,6 +1,6 @@
 import { Op } from 'sequelize';
 import type { Includeable, Transaction, WhereOptions } from 'sequelize';
-import { DEFAULTS, PAYOUT_BLOCK_REASON_LABELS, type PayoutBlockReason } from '@revia/shared';
+import { PAYOUT_BLOCK_REASON_LABELS, type PayoutBlockReason } from '@revia/shared';
 import { sequelize } from '../../config/database.js';
 import { logger } from '../../config/logger.js';
 import { getTaloPayment } from '../../config/talo.js';
@@ -8,6 +8,7 @@ import { AppError } from '../../errors/appError.js';
 import { addBusinessDays } from '../../utils/businessDays.js';
 import { decryptString } from '../../utils/encryption.js';
 import { toPublicUser, type PublicUser } from '../auth/auth.service.js';
+import { getConfigValues } from '../config/config.service.js';
 import { createNotification } from '../notifications/notifications.service.js';
 import { Order } from '../orders/order.model.js';
 import { Payment } from '../payments/payment.model.js';
@@ -18,8 +19,6 @@ import { Payout } from './payout.model.js';
 import { PayoutAccount } from './payoutAccount.model.js';
 import { PayoutEvent } from './payoutEvent.model.js';
 import { maskPayoutAccount } from './payouts.service.js';
-
-const PAYOUT_SLA_BUSINESS_DAYS = Math.max(1, Math.ceil(DEFAULTS.payoutSlaBusinessHours / 24));
 
 export interface PayoutAccountView {
   method: string;
@@ -298,9 +297,13 @@ export async function ensurePayoutForOrder(
     return existing;
   }
 
-  const { seller, account, pendingRefund } = await loadBlockContext(order, transaction);
+  const [{ seller, account, pendingRefund }, config] = await Promise.all([
+    loadBlockContext(order, transaction),
+    getConfigValues(),
+  ]);
   const blockReason = resolveBlockReason(order, seller, account, pendingRefund);
   const completedAt = order.completedAt ?? new Date();
+  const payoutSlaBusinessDays = Math.max(1, Math.ceil(config.payout_sla_business_hours / 24));
   let payout: Payout;
 
   try {
@@ -312,7 +315,7 @@ export async function ensurePayoutForOrder(
         amountArs: order.sellerPayoutArs,
         status: 'pending',
         blockReason,
-        slaDueAt: addBusinessDays(completedAt, PAYOUT_SLA_BUSINESS_DAYS),
+        slaDueAt: addBusinessDays(completedAt, payoutSlaBusinessDays),
       },
       { transaction }
     );
@@ -359,7 +362,7 @@ async function ensurePayoutsForSeller(sellerId: string): Promise<void> {
   await ensurePayoutsForOrders(orders);
 }
 
-async function ensurePayoutsForCompletedOrders(): Promise<void> {
+export async function ensurePayoutsForCompletedOrders(): Promise<void> {
   const orders = await Order.findAll({
     where: {
       status: { [Op.in]: ['completed', 'payout_pending', 'paid_out', 'disputed'] },
@@ -825,7 +828,8 @@ export async function blockPayoutForOrder(
 export async function voidPayoutForOrder(
   orderId: string,
   reason: string,
-  actorId: string | null
+  actorId: string | null,
+  source: 'dispute' | 'admin_refund' = 'dispute'
 ): Promise<void> {
   const payout = await Payout.findOne({ where: { orderId } });
 
@@ -842,7 +846,7 @@ export async function voidPayoutForOrder(
   });
   await addPayoutEvent(payout.id, 'payout_failed', actorId, {
     reason,
-    source: 'dispute',
+    source,
   });
 }
 

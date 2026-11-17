@@ -3,6 +3,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import sharp from 'sharp';
 import { envs } from '../../config/envs.js';
+import { isR2Enabled, uploadObject } from '../../config/r2.js';
 import { ensureListingDir } from '../../config/uploads.js';
 import { AppError } from '../../errors/appError.js';
 import { ListingPhoto } from './listingPhoto.model.js';
@@ -29,7 +30,6 @@ export async function saveListingPhotos(
     throw new AppError('Podés subir hasta 10 fotos por publicación.', 422);
   }
 
-  const directory = ensureListingDir(listingId);
   const created: ListingPhoto[] = [];
 
   for (const [index, file] of files.entries()) {
@@ -49,13 +49,26 @@ export async function saveListingPhotos(
       .webp({ quality: 80 })
       .toBuffer();
 
-    await fs.writeFile(path.join(directory, filename), main);
-    await fs.writeFile(path.join(directory, thumbnailName), thumbnail);
+    let url: string;
+    let thumbnailUrl: string;
+
+    if (isR2Enabled) {
+      [url, thumbnailUrl] = await Promise.all([
+        uploadObject(`listings/${listingId}/${filename}`, main, 'image/webp'),
+        uploadObject(`listings/${listingId}/${thumbnailName}`, thumbnail, 'image/webp'),
+      ]);
+    } else {
+      const directory = ensureListingDir(listingId);
+      await fs.writeFile(path.join(directory, filename), main);
+      await fs.writeFile(path.join(directory, thumbnailName), thumbnail);
+      url = `${envs.API_URL}/uploads/listings/${listingId}/${filename}`;
+      thumbnailUrl = `${envs.API_URL}/uploads/listings/${listingId}/${thumbnailName}`;
+    }
 
     const photo = await ListingPhoto.create({
       listingId,
-      url: `${envs.API_URL}/uploads/listings/${listingId}/${filename}`,
-      thumbnailUrl: `${envs.API_URL}/uploads/listings/${listingId}/${thumbnailName}`,
+      url,
+      thumbnailUrl,
       sortOrder: existing + index,
     });
 

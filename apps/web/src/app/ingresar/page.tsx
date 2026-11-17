@@ -6,7 +6,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useAuth, type SessionUser } from '@/components/AuthProvider';
 import { ApiError, apiFetch } from '@/lib/api';
-import { safeNextPath } from '@/lib/navigation';
+import { clearAuthNext, readAuthNext, safeNextPath } from '@/lib/navigation';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000/api/v1';
 
@@ -29,11 +29,14 @@ export default function LoginPage() {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [googleHref, setGoogleHref] = useState(`${API_URL}/auth/google`);
+  const [nextPath, setNextPath] = useState('/');
+  const isBuyFlow = nextPath.includes('buy=1');
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const code = params.get('error');
-    const next = safeNextPath(params.get('next'));
+    const next = safeNextPath(params.get('next') ?? readAuthNext());
+    setNextPath(next);
 
     if (code) {
       setError(GOOGLE_ERRORS[code] ?? 'No se pudo iniciar sesión.');
@@ -58,7 +61,8 @@ export default function LoginPage() {
       });
 
       await refresh();
-      const next = safeNextPath(new URLSearchParams(window.location.search).get('next'));
+      const next = nextPath;
+      clearAuthNext();
 
       if (data.user.onboardingCompleted) {
         router.replace(next);
@@ -75,7 +79,14 @@ export default function LoginPage() {
   return (
     <main className="mx-auto flex min-h-screen w-full max-w-md flex-col justify-center gap-5 px-5 py-12">
       <section className="rounded-2xl border border-neutral-200 bg-white p-6 shadow-sm">
-        <h1 className="text-2xl font-black tracking-tight text-neutral-900">Ingresar a REVIA</h1>
+        <h1 className="text-2xl font-black tracking-tight text-neutral-900">
+          {isBuyFlow ? 'Ingresá para terminar tu compra' : 'Ingresar a REVIA'}
+        </h1>
+        {isBuyFlow ? (
+          <p className="mt-2 text-sm text-neutral-600">
+            Después volvés a la publicación automáticamente.
+          </p>
+        ) : null}
 
         <form className="mt-5 flex flex-col gap-4" onSubmit={handleSubmit}>
           <label className="flex flex-col">
@@ -134,7 +145,10 @@ export default function LoginPage() {
           <Link className="font-semibold text-teal-700" href="/recuperar">
             Olvidé mi contraseña
           </Link>
-          <Link className="font-semibold text-teal-700" href="/registro">
+          <Link
+            className="font-semibold text-teal-700"
+            href={nextPath === '/' ? '/registro' : `/registro?next=${encodeURIComponent(nextPath)}`}
+          >
             Crear una cuenta
           </Link>
         </div>

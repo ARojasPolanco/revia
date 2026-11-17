@@ -31,6 +31,7 @@ function ChatContent() {
   const [warning, setWarning] = useState<string | null>(null);
   const [actionMessage, setActionMessage] = useState<string | null>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
+  const lastMarkedReadMessageId = useRef<string | null>(null);
 
   const loadMessages = useCallback(async () => {
     if (!conversationId) {
@@ -42,9 +43,16 @@ function ChatContent() {
         `/conversations/${conversationId}/messages`
       );
       setMessages(data.messages);
-      await apiFetch(`/conversations/${conversationId}/read`, { method: 'POST' }).catch(
-        () => undefined
-      );
+
+      const latestMessage = data.messages[data.messages.length - 1];
+
+      if (latestMessage && latestMessage.id !== lastMarkedReadMessageId.current) {
+        await apiFetch(`/conversations/${conversationId}/read`, { method: 'POST' })
+          .then(() => {
+            lastMarkedReadMessageId.current = latestMessage.id;
+          })
+          .catch(() => undefined);
+      }
     } catch (caught) {
       setError(caught instanceof ApiError ? caught.message : 'No se pudieron cargar los mensajes');
     }

@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { Bell, CircleHelp, LogOut, Mail, Package, Settings, ShoppingBag } from 'lucide-react';
+import { BrandLogo } from './Brand';
 import { useAuth } from './AuthProvider';
 import { useDialog } from './DialogProvider';
 import { SiteCategories } from './SiteCategories';
@@ -29,8 +30,9 @@ const sellerMenuLinks = [
 ];
 
 const staffMenuLinks = [
+  { href: '/admin', label: 'Panel', roles: ['admin'] },
+  { href: '/admin/pagos', label: 'Pagos', roles: ['admin', 'finance', 'support'] },
   { href: '/admin/publicaciones', label: 'Moderación', roles: ['admin', 'moderator'] },
-  { href: '/admin/finanzas', label: 'Finanzas', roles: ['admin', 'finance'] },
   { href: '/admin/ganancias', label: 'Ganancias', roles: ['admin', 'finance'] },
   { href: '/admin/disputas', label: 'Disputas', roles: ['admin', 'support'] },
   { href: '/admin/resenas', label: 'Reseñas', roles: ['admin', 'support'] },
@@ -106,14 +108,12 @@ export function SiteHeader() {
   }
 
   return (
-    <header className="sticky top-0 z-40 border-b border-neutral-200 bg-white/95 backdrop-blur">
+    <header className="sticky top-0 z-40 border-b border-neutral-200 bg-neutral-50/95 backdrop-blur">
       <div className="mx-auto flex h-16 w-full max-w-6xl items-center gap-3 px-4 sm:px-6">
-        <Link
-          className="shrink-0 text-lg font-black tracking-tight text-teal-700 sm:text-xl"
-          href="/"
-        >
-          REVIA
-        </Link>
+        <BrandLogo
+          markClassName="h-8 w-8 sm:h-9 sm:w-9"
+          wordmarkClassName="hidden text-lg sm:inline sm:text-xl"
+        />
 
         <div className="hidden min-w-0 flex-1 justify-center px-2 lg:flex">
           <SiteSearch className="w-full max-w-xl" />

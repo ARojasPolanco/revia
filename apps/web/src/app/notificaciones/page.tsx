@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { ActionButton, PageHeader } from '@/components/PageHeader';
 import { ProtectedRoute } from '@/components/ProtectedRoute';
+import { PushSettings } from '@/components/PushSettings';
 import { ApiError, apiFetch } from '@/lib/api';
 import type { NotificationItem } from '@/lib/notifications';
 
@@ -121,6 +122,8 @@ function NotificationsContent() {
         description={`${unreadCount} sin leer.`}
         title="Notificaciones"
       />
+
+      <PushSettings />
 
       {loading ? <p className="text-sm text-neutral-500">Cargando notificaciones…</p> : null}
 

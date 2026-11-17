@@ -1,3 +1,4 @@
+import { AuditLog } from '../modules/admin/auditLog.model.js';
 import { Category } from '../modules/categories/category.model.js';
 import { CategoryAttribute } from '../modules/categories/categoryAttribute.model.js';
 import { Conversation } from '../modules/chat/conversation.model.js';
@@ -6,9 +7,12 @@ import { CouponRedemption } from '../modules/coupons/couponRedemption.model.js';
 import { Dispute } from '../modules/disputes/dispute.model.js';
 import { DisputeEvent } from '../modules/disputes/disputeEvent.model.js';
 import { DisputeEvidence } from '../modules/disputes/disputeEvidence.model.js';
+import { DisputePrivateMessage } from '../modules/disputes/disputePrivateMessage.model.js';
 import { Message } from '../modules/chat/message.model.js';
+import { KycVerification } from '../modules/kyc/kycVerification.model.js';
 import { Listing } from '../modules/listings/listing.model.js';
 import { ListingPhoto } from '../modules/listings/listingPhoto.model.js';
+import { ListingDeletion } from '../modules/listings/listingDeletion.model.js';
 import { ListingReport } from '../modules/listings/listingReport.model.js';
 import { Notification } from '../modules/notifications/notification.model.js';
 import { Offer } from '../modules/offers/offer.model.js';
@@ -21,6 +25,7 @@ import { Refund } from '../modules/payments/refund.model.js';
 import { Payout } from '../modules/payouts/payout.model.js';
 import { PayoutAccount } from '../modules/payouts/payoutAccount.model.js';
 import { PayoutEvent } from '../modules/payouts/payoutEvent.model.js';
+import { PushSubscription } from '../modules/push/pushSubscription.model.js';
 import { Review } from '../modules/reviews/review.model.js';
 import { ReviewReport } from '../modules/reviews/reviewReport.model.js';
 import { User } from '../modules/users/user.model.js';
@@ -54,6 +59,10 @@ export function setupAssociations(): void {
   Listing.hasMany(ListingReport, { foreignKey: 'listingId', as: 'reports' });
   ListingReport.belongsTo(Listing, { foreignKey: 'listingId', as: 'listing' });
   ListingReport.belongsTo(User, { foreignKey: 'reporterId', as: 'reporter' });
+  Listing.hasOne(ListingDeletion, { foreignKey: 'listingId', as: 'deletion' });
+  ListingDeletion.belongsTo(Listing, { foreignKey: 'listingId', as: 'listing' });
+  ListingDeletion.belongsTo(User, { foreignKey: 'sellerId', as: 'seller' });
+  ListingDeletion.belongsTo(Category, { foreignKey: 'categoryId', as: 'category' });
 
   Listing.hasMany(Offer, { foreignKey: 'listingId', as: 'offers' });
   Offer.belongsTo(Listing, { foreignKey: 'listingId', as: 'listing' });
@@ -69,6 +78,15 @@ export function setupAssociations(): void {
 
   Notification.belongsTo(User, { foreignKey: 'userId', as: 'user' });
   User.hasMany(Notification, { foreignKey: 'userId', as: 'notifications' });
+
+  PushSubscription.belongsTo(User, { foreignKey: 'userId', as: 'user' });
+  User.hasMany(PushSubscription, { foreignKey: 'userId', as: 'pushSubscriptions' });
+
+  User.hasMany(KycVerification, { foreignKey: 'userId', as: 'kycVerifications' });
+  KycVerification.belongsTo(User, { foreignKey: 'userId', as: 'user' });
+
+  AuditLog.belongsTo(User, { foreignKey: 'actorId', as: 'actor' });
+  User.hasMany(AuditLog, { foreignKey: 'actorId', as: 'auditLogs' });
 
   UserBlock.belongsTo(User, { foreignKey: 'blockerId', as: 'blocker' });
   UserBlock.belongsTo(User, { foreignKey: 'blockedId', as: 'blocked' });
@@ -130,6 +148,9 @@ export function setupAssociations(): void {
   Dispute.hasMany(DisputeEvidence, { foreignKey: 'disputeId', as: 'evidence' });
   DisputeEvidence.belongsTo(Dispute, { foreignKey: 'disputeId', as: 'dispute' });
   DisputeEvidence.belongsTo(User, { foreignKey: 'uploaderId', as: 'uploader' });
+  Dispute.hasMany(DisputePrivateMessage, { foreignKey: 'disputeId', as: 'privateMessages' });
+  DisputePrivateMessage.belongsTo(Dispute, { foreignKey: 'disputeId', as: 'dispute' });
+  DisputePrivateMessage.belongsTo(User, { foreignKey: 'senderId', as: 'sender' });
   Coupon.belongsTo(Dispute, { foreignKey: 'sourceDisputeId', as: 'sourceDispute' });
   Dispute.hasOne(Coupon, { foreignKey: 'sourceDisputeId', as: 'coupon' });
 

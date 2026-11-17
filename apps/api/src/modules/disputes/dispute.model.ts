@@ -18,6 +18,7 @@ export class Dispute extends Model<InferAttributes<Dispute>, InferCreationAttrib
   declare resolutionNotes: CreationOptional<string | null>;
   declare resolvedBy: CreationOptional<string | null>;
   declare resolvedAt: CreationOptional<Date | null>;
+  declare mediationStartedAt: CreationOptional<Date | null>;
   declare slaDueAt: Date;
   declare createdAt: CreationOptional<Date>;
   declare updatedAt: CreationOptional<Date>;
@@ -66,6 +67,10 @@ Dispute.init(
       allowNull: true,
     },
     resolvedAt: {
+      type: DataTypes.DATE,
+      allowNull: true,
+    },
+    mediationStartedAt: {
       type: DataTypes.DATE,
       allowNull: true,
     },

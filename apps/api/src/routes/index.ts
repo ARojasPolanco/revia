@@ -1,8 +1,11 @@
 import { Router } from 'express';
 import { protect } from '../middlewares/auth.js';
+import { uploadRateLimit } from '../middlewares/rateLimits.js';
 import { avatarUpload } from '../middlewares/upload.js';
+import { adminRouter } from '../modules/admin/admin.route.js';
 import { authRouter } from '../modules/auth/auth.route.js';
 import { categoriesRouter } from '../modules/categories/categories.route.js';
+import { configRouter } from '../modules/config/config.route.js';
 import { meCouponsRouter } from '../modules/coupons/coupons.route.js';
 import {
   adminDisputesRouter,
@@ -22,6 +25,7 @@ import { notificationsRouter } from '../modules/notifications/notifications.rout
 import { meOffersRouter, offersRouter } from '../modules/offers/offers.route.js';
 import { meOrdersRouter, ordersRouter } from '../modules/orders/orders.route.js';
 import { adminPayoutsRouter, payoutsRouter } from '../modules/payouts/payouts.route.js';
+import { pushRouter } from '../modules/push/push.route.js';
 import {
   adminReviewsRouter,
   orderReviewsRouter,
@@ -43,6 +47,7 @@ apiRouter.get('/', (_req, res) => {
 apiRouter.use('/auth', authRouter);
 apiRouter.use('/users', usersRouter);
 apiRouter.use('/categories', categoriesRouter);
+apiRouter.use('/config', configRouter);
 apiRouter.use('/listings', listingsRouter);
 apiRouter.use('/feed', feedRouter);
 apiRouter.use('/offers', offersRouter);
@@ -60,7 +65,9 @@ apiRouter.use('/me', meFollowsRouter);
 apiRouter.use('/me', meOffersRouter);
 apiRouter.use('/me', meOrdersRouter);
 apiRouter.use('/me', meCouponsRouter);
-apiRouter.post('/me/avatar', protect, avatarUpload.single('avatar'), uploadAvatar);
+apiRouter.post('/me/avatar', protect, uploadRateLimit, avatarUpload.single('avatar'), uploadAvatar);
+apiRouter.use('/push', pushRouter);
+apiRouter.use('/admin', adminRouter);
 apiRouter.use('/admin/payouts', adminPayoutsRouter);
 apiRouter.use('/admin/disputes', adminDisputesRouter);
 apiRouter.use('/admin/reviews', adminReviewsRouter);

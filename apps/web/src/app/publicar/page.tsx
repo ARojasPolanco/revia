@@ -184,7 +184,7 @@ function PublishContent() {
                     className="h-28 w-full rounded-xl border border-neutral-200 object-cover"
                   />
                   <button
-                    className="absolute right-1 top-1 rounded-full bg-white/90 px-2 py-0.5 text-xs font-bold text-neutral-700"
+                    className="absolute right-1 top-1 rounded-full bg-white/90 px-2 py-0.5 text-xs font-bold text-[#26332d]"
                     type="button"
                     onClick={() => removePhoto(index)}
                     disabled={loading}

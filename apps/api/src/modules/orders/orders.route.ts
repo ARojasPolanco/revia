@@ -5,6 +5,7 @@ import {
   requireOnboardingCompleted,
   requireVerifiedEmail,
 } from '../../middlewares/auth.js';
+import { deliveryCodeRateLimit } from '../../middlewares/rateLimits.js';
 import { validateBody } from '../../middlewares/validate.js';
 import * as controller from './orders.controller.js';
 
@@ -39,6 +40,7 @@ meOrdersRouter.post(
   '/orders/:id/validate-delivery',
   protect,
   requireVerifiedEmail,
+  deliveryCodeRateLimit,
   validateBody(deliveryCodeSchema),
   controller.validateDeliveryCode
 );

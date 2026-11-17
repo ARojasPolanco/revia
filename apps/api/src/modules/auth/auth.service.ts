@@ -13,6 +13,7 @@ import { envs, isProduction } from '../../config/envs.js';
 import { sequelize } from '../../config/database.js';
 import { AppError } from '../../errors/appError.js';
 import { sendPasswordResetEmail, sendVerificationEmail } from '../notifications/email.service.js';
+import { safeRedirectPath } from '../../utils/safeRedirect.js';
 import { generateToken, hashToken } from '../../utils/tokens.js';
 import { verifyHcaptcha } from '../../utils/hcaptcha.js';
 import { AuthIdentity } from './authIdentity.model.js';
@@ -180,6 +181,7 @@ export async function register(input: RegisterInput): Promise<{
     to: user.email,
     name: user.fullName,
     token: verificationToken,
+    next: safeRedirectPath(input.next, envs.APP_URL),
   });
 
   return { user, verificationToken };

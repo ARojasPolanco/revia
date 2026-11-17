@@ -1,13 +1,18 @@
-import { Op } from 'sequelize';
+import { Op, col, fn } from 'sequelize';
 import type { Includeable, Order, WhereOptions } from 'sequelize';
 import type { z } from 'zod';
 import {
-  DEFAULTS,
+  LISTING_DELETION_REASON_LABELS,
   createListingSchema,
+  deleteListingSchema,
   listListingsQuerySchema,
   updateListingSchema,
+  type ListingDeletionReason,
 } from '@revia/shared';
+import { sequelize } from '../../config/database.js';
 import { AppError } from '../../errors/appError.js';
+import { recordAudit } from '../admin/audit.service.js';
+import { getConfigValues } from '../config/config.service.js';
 import { User } from '../users/user.model.js';
 import { toPublicUser, type PublicUser } from '../auth/auth.service.js';
 import { createNotification } from '../notifications/notifications.service.js';
@@ -17,12 +22,14 @@ import { getFollowingIds } from '../users/follows.service.js';
 import { Favorite } from './favorite.model.js';
 import { Listing } from './listing.model.js';
 import { ListingPhoto } from './listingPhoto.model.js';
+import { ListingDeletion } from './listingDeletion.model.js';
 import { ListingReport } from './listingReport.model.js';
 import { countActivePhotos, removeListingPhoto, saveListingPhotos } from './photos.service.js';
 
 export type CreateListingInput = z.infer<typeof createListingSchema>;
 export type UpdateListingInput = z.infer<typeof updateListingSchema>;
 export type ListListingsQuery = z.infer<typeof listListingsQuerySchema>;
+export type DeleteListingInput = z.infer<typeof deleteListingSchema>;
 
 export interface ListingPhotoView {
   id: string;
@@ -241,8 +248,13 @@ async function normalizeAttributes(
   return { category, normalized };
 }
 
-function midpointFee(deliveryModes: readonly string[]): number {
-  return deliveryModes.includes('midpoint') ? DEFAULTS.midpointFeeArs : 0;
+async function midpointFee(deliveryModes: readonly string[]): Promise<number> {
+  if (!deliveryModes.includes('midpoint')) {
+    return 0;
+  }
+
+  const config = await getConfigValues();
+  return config.midpoint_fee_ars;
 }
 
 export async function createListing(
@@ -259,7 +271,7 @@ export async function createListing(
     condition: input.condition,
     priceArs: input.priceArs,
     deliveryModes: input.deliveryModes,
-    midpointFeeArs: midpointFee(input.deliveryModes),
+    midpointFeeArs: await midpointFee(input.deliveryModes),
     allowOffers: input.allowOffers,
     location: input.location,
     attributes: normalized,
@@ -295,7 +307,7 @@ export async function updateListing(
 
   if (input.deliveryModes !== undefined) {
     updates.deliveryModes = input.deliveryModes;
-    updates.midpointFeeArs = midpointFee(input.deliveryModes);
+    updates.midpointFeeArs = await midpointFee(input.deliveryModes);
   }
 
   if (input.categoryId !== undefined || input.attributes !== undefined) {
@@ -338,7 +350,7 @@ export async function getOwnerListing(userId: string, listingId: string): Promis
 
 export async function getOwnerListings(userId: string): Promise<ListingView[]> {
   const listings = await Listing.findAll({
-    where: { sellerId: userId, isDeleted: false },
+    where: { sellerId: userId, isDeleted: false, sellerArchivedAt: null },
     include: listingIncludes,
     order: [['createdAt', 'DESC']],
   });
@@ -503,14 +515,78 @@ export async function resumeListing(userId: string, listingId: string): Promise<
   return getOwnerListing(userId, listingId);
 }
 
-export async function deleteListing(userId: string, listingId: string): Promise<void> {
+export async function deleteListing(
+  userId: string,
+  listingId: string,
+  input: DeleteListingInput,
+  context?: { ip?: string | null; userAgent?: string | null }
+): Promise<void> {
   const listing = await getOwnedListing(userId, listingId);
 
   if (listing.status === 'sold') {
-    throw new AppError('No podés eliminar una publicación vendida.', 409);
+    throw new AppError(
+      'Esta publicación ya se vendió. Podés archivarla desde Mis publicaciones.',
+      409
+    );
   }
 
-  await listing.update({ status: 'deleted', isDeleted: true });
+  await sequelize.transaction(async (transaction) => {
+    await listing.update({ status: 'deleted', isDeleted: true }, { transaction });
+    await ListingDeletion.create(
+      {
+        listingId: listing.id,
+        sellerId: listing.sellerId,
+        categoryId: listing.categoryId,
+        listingTitle: listing.title,
+        priceArs: listing.priceArs,
+        reasonCode: input.reasonCode,
+        reasonNote: input.reasonNote ?? null,
+      },
+      { transaction }
+    );
+  });
+
+  await recordAudit({
+    actorId: userId,
+    action: 'listing.deleted',
+    entityType: 'listing',
+    entityId: listing.id,
+    summary: `Publicación eliminada: ${listing.title}`,
+    data: {
+      reasonCode: input.reasonCode,
+      reasonLabel: LISTING_DELETION_REASON_LABELS[input.reasonCode],
+      reasonNote: input.reasonNote ?? null,
+      priceArs: listing.priceArs,
+      categoryId: listing.categoryId,
+    },
+    ...context,
+  });
+}
+
+export async function archiveListing(
+  userId: string,
+  listingId: string,
+  context?: { ip?: string | null; userAgent?: string | null }
+): Promise<void> {
+  const listing = await getOwnedListing(userId, listingId);
+
+  if (listing.status !== 'sold') {
+    throw new AppError('Solo podés archivar publicaciones vendidas.', 409);
+  }
+
+  if (!listing.sellerArchivedAt) {
+    await listing.update({ sellerArchivedAt: new Date() });
+  }
+
+  await recordAudit({
+    actorId: userId,
+    action: 'listing.archived',
+    entityType: 'listing',
+    entityId: listing.id,
+    summary: `Publicación archivada: ${listing.title}`,
+    data: { priceArs: listing.priceArs },
+    ...context,
+  });
 }
 
 export async function reportListing(
@@ -559,6 +635,102 @@ export async function listAdminListings(status?: string): Promise<ListingView[]>
   return listings.map(toListingView);
 }
 
+export interface DeletedListingView {
+  id: string;
+  listingId: string;
+  title: string;
+  priceArs: number;
+  reasonCode: ListingDeletionReason;
+  reasonLabel: string;
+  reasonNote: string | null;
+  createdAt: Date;
+  seller: { id: string; fullName: string; email: string } | null;
+  category: { id: string; name: string } | null;
+}
+
+export interface ListingDeletionSummary {
+  total: number;
+  totalAmountArs: number;
+  byReason: Record<string, number>;
+  byReasonAmountArs: Record<string, number>;
+}
+
+export async function listDeletedListings(input: {
+  page: number;
+  limit: number;
+  reasonCode?: ListingDeletionReason;
+}): Promise<{
+  deletions: DeletedListingView[];
+  summary: ListingDeletionSummary;
+  pagination: { page: number; limit: number; total: number };
+}> {
+  const where: WhereOptions = input.reasonCode ? { reasonCode: input.reasonCode } : {};
+  const offset = (input.page - 1) * input.limit;
+
+  const [result, summaryRows] = await Promise.all([
+    ListingDeletion.findAndCountAll({
+      where,
+      include: [
+        { model: User, as: 'seller', attributes: ['id', 'fullName', 'email'] },
+        { model: Category, as: 'category', attributes: ['id', 'name'] },
+      ],
+      order: [['createdAt', 'DESC']],
+      limit: input.limit,
+      offset,
+    }),
+    ListingDeletion.findAll({
+      attributes: [
+        'reasonCode',
+        [fn('COUNT', '*'), 'count'],
+        [fn('SUM', col('price_ars')), 'amount'],
+      ],
+      group: ['reasonCode'],
+      raw: true,
+    }),
+  ]);
+
+  const byReason: Record<string, number> = {};
+  const byReasonAmountArs: Record<string, number> = {};
+  let total = 0;
+  let totalAmountArs = 0;
+
+  for (const row of summaryRows as unknown as {
+    reasonCode: string;
+    count: string | number;
+    amount: string | number | null;
+  }[]) {
+    const count = Number(row.count);
+    const amount = Number(row.amount ?? 0);
+    byReason[row.reasonCode] = count;
+    byReasonAmountArs[row.reasonCode] = amount;
+    total += count;
+    totalAmountArs += amount;
+  }
+
+  const deletions = (
+    result.rows as (ListingDeletion & { seller?: User | null; category?: Category | null })[]
+  ).map((row) => ({
+    id: row.id,
+    listingId: row.listingId,
+    title: row.listingTitle,
+    priceArs: row.priceArs,
+    reasonCode: row.reasonCode as ListingDeletionReason,
+    reasonLabel:
+      LISTING_DELETION_REASON_LABELS[row.reasonCode as ListingDeletionReason] ?? row.reasonCode,
+    reasonNote: row.reasonNote,
+    createdAt: row.createdAt,
+    seller: row.seller
+      ? { id: row.seller.id, fullName: row.seller.fullName, email: row.seller.email }
+      : null,
+    category: row.category ? { id: row.category.id, name: row.category.name } : null,
+  }));
+
+  return {
+    deletions,
+    summary: { total, totalAmountArs, byReason, byReasonAmountArs },
+    pagination: { page: input.page, limit: input.limit, total: result.count },
+  };
+}
 export async function approveListing(adminId: string, listingId: string): Promise<ListingView> {
   const listing = await Listing.findByPk(listingId);
 

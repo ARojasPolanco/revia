@@ -84,8 +84,8 @@ export const ORDER_STATUS_LABELS: Record<OrderStatus, string> = {
   handover_pending: 'Entrega coordinada',
   delivered: 'Entregado',
   completed: 'Completado',
-  payout_pending: 'Payout pendiente',
-  paid_out: 'Pago enviado',
+  payout_pending: 'Transferencia en proceso',
+  paid_out: 'Transferido al vendedor',
   disputed: 'En disputa',
   refunded: 'Reembolsado',
   cancelled: 'Cancelado',
@@ -159,10 +159,10 @@ export const PAYOUT_STATUSES = ['pending', 'processing', 'paid', 'failed'] as co
 export type PayoutStatus = (typeof PAYOUT_STATUSES)[number];
 
 export const PAYOUT_STATUS_LABELS: Record<PayoutStatus, string> = {
-  pending: 'Pendiente',
-  processing: 'En proceso',
-  paid: 'Pagado',
-  failed: 'Falló',
+  pending: 'Pendiente de transferir',
+  processing: 'Transferencia en proceso',
+  paid: 'Transferido',
+  failed: 'Transferencia falló',
 };
 
 export const PAYOUT_BLOCK_REASONS = [
@@ -193,11 +193,11 @@ export const PAYOUT_BLOCK_REASON_LABELS: Record<PayoutBlockReason, string> = {
 };
 
 export const PAYOUT_EVENT_LABELS: Record<string, string> = {
-  payout_created: 'Payout creado',
-  payout_blocked: 'Payout bloqueado',
-  payout_processing: 'Payout en proceso',
-  payout_paid: 'Payout pagado',
-  payout_failed: 'Payout fallido',
+  payout_created: 'Pago al vendedor preparado',
+  payout_blocked: 'Transferencia bloqueada',
+  payout_processing: 'Transferencia iniciada',
+  payout_paid: 'Transferencia realizada',
+  payout_failed: 'Transferencia fallida',
 };
 
 export const COUPON_STATUSES = ['active', 'used', 'expired', 'cancelled'] as const;
@@ -257,3 +257,22 @@ export const NOTIFICATION_TYPES = [
   'kyc_manual_review',
 ] as const;
 export type NotificationType = (typeof NOTIFICATION_TYPES)[number];
+export const LISTING_DELETION_REASONS = [
+  'sold_elsewhere',
+  'no_longer_selling',
+  'no_interest',
+  'wrong_price',
+  'mistaken_listing',
+  'other',
+] as const;
+
+export type ListingDeletionReason = (typeof LISTING_DELETION_REASONS)[number];
+
+export const LISTING_DELETION_REASON_LABELS: Record<ListingDeletionReason, string> = {
+  sold_elsewhere: 'Lo vendí en otra plataforma',
+  no_longer_selling: 'Ya no lo quiero vender',
+  no_interest: 'No tuve respuestas',
+  wrong_price: 'El precio ya no es correcto',
+  mistaken_listing: 'Publiqué por error',
+  other: 'Otro motivo',
+};

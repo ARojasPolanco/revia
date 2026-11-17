@@ -4,6 +4,7 @@ import {
   DISPUTE_REASONS,
   DISPUTE_RESOLUTIONS,
   LISTING_CONDITIONS,
+  LISTING_DELETION_REASONS,
   PAYOUT_METHODS,
   PAYOUT_STATUSES,
   USER_ROLES,
@@ -32,6 +33,7 @@ export const registerSchema = z
     birthDate: z.string().date(),
     acceptTerms: z.literal(true),
     hcaptchaToken: z.string().optional(),
+    next: z.string().max(2048).optional(),
   })
   .strict();
 
@@ -207,8 +209,30 @@ export const openDisputeSchema = z
   })
   .strict();
 
+export const deleteListingSchema = z
+  .object({
+    reasonCode: z.enum(LISTING_DELETION_REASONS),
+    reasonNote: z.string().trim().max(500).optional(),
+  })
+  .strict()
+  .refine((input) => input.reasonCode !== 'other' || Boolean(input.reasonNote), {
+    message: 'Contá brevemente por qué eliminás la publicación.',
+  });
 export const disputeMessageSchema = z
   .object({
+    body: z.string().trim().min(1).max(2000),
+  })
+  .strict();
+
+export const disputePrivateMessageSchema = z
+  .object({
+    body: z.string().trim().min(1).max(2000),
+  })
+  .strict();
+
+export const adminDisputePrivateMessageSchema = z
+  .object({
+    party: z.enum(['buyer', 'seller']),
     body: z.string().trim().min(1).max(2000),
   })
   .strict();
@@ -224,6 +248,12 @@ export const disputeEvidenceSchema = z
     message: 'Agregá un enlace o una descripción.',
   });
 
+export const disputeEvidenceImageSchema = z
+  .object({
+    body: z.string().trim().max(2000).optional(),
+  })
+  .strict();
+
 export const disputeOfferSchema = z
   .object({
     type: z.enum(['partial_refund', 'cover_return']),
@@ -233,6 +263,12 @@ export const disputeOfferSchema = z
   .refine((value) => value.type !== 'partial_refund' || typeof value.amountArs === 'number', {
     message: 'Indicá el monto del reembolso parcial.',
   });
+
+export const mediateDisputeSchema = z
+  .object({
+    notes: z.string().trim().max(2000).optional(),
+  })
+  .strict();
 
 export const resolveDisputeSchema = z
   .object({

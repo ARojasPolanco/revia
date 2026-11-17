@@ -1,6 +1,12 @@
-import { render, screen } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { render, screen, waitFor } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Listing } from '@/lib/listings';
+
+const navigationState = vi.hoisted(() => ({ search: '' }));
+
+vi.mock('next/navigation', () => ({
+  useSearchParams: () => new URLSearchParams(navigationState.search),
+}));
 
 vi.mock('next/link', () => ({
   default: ({ href, children }: { href: string; children: React.ReactNode }) => (
@@ -54,6 +60,11 @@ const listing: Listing = {
 };
 
 describe('ListingsPage', () => {
+  beforeEach(() => {
+    navigationState.search = '';
+    vi.clearAllMocks();
+  });
+
   it('muestra las publicaciones que devuelve la API', async () => {
     const mockedApiFetch = vi.mocked(apiFetch);
 
@@ -70,5 +81,32 @@ describe('ListingsPage', () => {
     expect(screen.getByRole('heading', { name: 'Publicaciones' })).toBeInTheDocument();
     expect(await screen.findByText('Campera de prueba')).toBeInTheDocument();
     expect(screen.getByText('Vendedor Demo · Perfil verificado')).toBeInTheDocument();
+  });
+
+  it('vuelve a filtrar cuando cambia la categoría en la URL', async () => {
+    const mockedApiFetch = vi.mocked(apiFetch);
+
+    mockedApiFetch.mockImplementation(((path: string) => {
+      if (path.startsWith('/categories')) {
+        return Promise.resolve({ categories: [] });
+      }
+
+      return Promise.resolve({ listings: [listing] });
+    }) as typeof apiFetch);
+
+    const { rerender } = render(<ListingsPage />);
+
+    await waitFor(() => {
+      expect(mockedApiFetch).toHaveBeenCalledWith(expect.stringContaining('/listings?'));
+    });
+
+    navigationState.search = 'categoryId=child-category-id';
+    rerender(<ListingsPage />);
+
+    await waitFor(() => {
+      expect(mockedApiFetch).toHaveBeenLastCalledWith(
+        expect.stringContaining('categoryId=child-category-id')
+      );
+    });
   });
 });

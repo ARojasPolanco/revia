@@ -73,7 +73,8 @@ No hay en el MVP. Quedan fuera suscripciones, destacados pagos y publicidad.
 - El vendedor debe tener **KYC aprobado** y email verificado.
 - Toda publicación pasa por **aprobación previa** de un moderador.
 - Estado inicial: `pending`. Si se aprueba: `active`. Si se rechaza: `rejected` con motivo obligatorio y opción de corregir y reenviar.
-- El vendedor puede pausar, reanudar y eliminar (soft delete) sus publicaciones.
+- El vendedor puede pausar, reanudar y eliminar (soft delete) sus publicaciones indicando un motivo. El motivo es interno y se usa para detectar demanda no concretada.
+- Una publicación vendida no se elimina: se conserva por la orden, el chat, la disputa y las reseñas. El vendedor puede archivarla para ocultarla de su panel sin borrar el historial.
 - Una publicación pausada o vendida no aparece en el catálogo.
 
 ### 5.2 Campos obligatorios
@@ -208,11 +209,12 @@ No hay devolución por arrepentimiento en el MVP.
 
 1. El comprador abre la disputa dentro de las 48 horas.
 2. La orden queda **suspendida** y el dinero **retenido**.
-3. REVIA analiza evidencia: fotos, video, descripción, chat y código de entrega.
-4. El vendedor puede responder y ofrecer un **reembolso parcial** o cubrir el envío de devolución.
-5. REVIA resuelve con un **SLA de 72 horas**.
-6. Si se exige devolución, el comprador la envía y el vendedor confirma la recepción en buen estado.
-7. Se emite el reembolso acordado.
+3. Etapa de reclamo: comprador y vendedor ven el motivo y la evidencia, pueden responder y subir sus propias pruebas.
+4. El vendedor puede ofrecer un **reembolso parcial** o cubrir el envío de devolución.
+5. Si no hay acuerdo o vence el **SLA de 72 horas**, la disputa pasa a **mediación**: se cierra el chat directo y cada parte sigue comunicándose con soporte por su hilo privado.
+6. Durante la mediación se puede seguir aportando evidencia y soporte puede pedir pruebas adicionales.
+7. REVIA resuelve el caso. Si se exige devolución, el comprador la envía y el vendedor confirma la recepción en buen estado.
+8. Se emite el reembolso acordado.
 
 ### 9.3 Condiciones de devolución (estilo Vinted)
 
@@ -310,7 +312,7 @@ Reglas del cupón:
 
 Canales: in-app, push (Web Push) y email transaccional (Resend).
 
-- **Email:** solo verificación de cuenta, recuperación de contraseña y avisos críticos de seguridad.
+- **Email:** verificación de cuenta, recuperación de contraseña, avisos críticos de seguridad y resoluciones de disputas.
 - **In-app + push:** eventos de operación, pagos, entregas, payouts, disputas y reputación.
 - **Comprobantes PDF:** se descargan desde la cuenta; no se envían automáticamente por email.
 

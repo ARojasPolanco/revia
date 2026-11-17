@@ -66,7 +66,7 @@ export function ZoomableImage({
           onClick={() => setOpen(false)}
         >
           <button
-            className="absolute right-4 top-4 rounded-full bg-white/90 px-3 py-1 text-sm font-semibold text-neutral-900"
+            className="absolute right-4 top-4 rounded-full bg-white/90 px-3 py-1 text-sm font-semibold text-[#26332d]"
             type="button"
             onClick={(event) => {
               event.stopPropagation();

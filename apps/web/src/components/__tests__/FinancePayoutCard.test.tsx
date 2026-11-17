@@ -66,7 +66,7 @@ describe('FinancePayoutCard', () => {
     );
 
     expect(screen.getAllByText(/Vendedor Demo/).length).toBeGreaterThan(0);
-    expect(screen.getByText('En proceso')).toBeInTheDocument();
+    expect(screen.getByText('Transferencia en proceso')).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'Marcar pagado' }));
 

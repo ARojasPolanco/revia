@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
+import type { ListingDeletionReason } from '@revia/shared';
+import { DeleteListingModal } from '@/components/DeleteListingModal';
 import { useDialog } from '@/components/DialogProvider';
 import { ActionLink, PageHeader } from '@/components/PageHeader';
 import { ProtectedRoute } from '@/components/ProtectedRoute';
@@ -14,6 +16,9 @@ function MyListingsContent() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [deleting, setDeleting] = useState<Listing | null>(null);
+  const [deleteBusy, setDeleteBusy] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     try {
@@ -46,20 +51,46 @@ function MyListingsContent() {
     }
   }
 
-  async function removeListing(id: string) {
+  async function submitDeletion(reasonCode: ListingDeletionReason, reasonNote: string) {
+    if (!deleting) {
+      return;
+    }
+
+    setDeleteBusy(true);
+    setDeleteError(null);
+
+    try {
+      await apiFetch(`/listings/${deleting.id}`, {
+        method: 'DELETE',
+        body: JSON.stringify({
+          reasonCode,
+          ...(reasonNote ? { reasonNote } : {}),
+        }),
+      });
+      setDeleting(null);
+      await load();
+    } catch (caught) {
+      setDeleteError(
+        caught instanceof ApiError ? caught.message : 'No se pudo eliminar la publicación'
+      );
+    } finally {
+      setDeleteBusy(false);
+    }
+  }
+
+  async function archiveListing(id: string) {
     const confirmed = await confirm({
-      title: 'Eliminar publicación',
+      title: 'Archivar publicación',
       message:
-        'La publicación dejará de estar visible. Si tiene una venta en curso, primero resolvé esa operación.',
-      confirmLabel: 'Eliminar publicación',
-      tone: 'danger',
+        'La publicación vendida dejará de aparecer en Mis publicaciones. La orden, el chat y las reseñas se conservan.',
+      confirmLabel: 'Archivar',
     });
 
     if (!confirmed) {
       return;
     }
 
-    await runAction(id, () => apiFetch(`/listings/${id}`, { method: 'DELETE' }));
+    await runAction(id, () => apiFetch(`/listings/${id}/archive`, { method: 'POST' }));
   }
 
   return (
@@ -138,7 +169,6 @@ function MyListingsContent() {
                   >
                     Editar
                   </Link>
-
                   {['draft', 'rejected'].includes(listing.status) ? (
                     <button
                       className="rounded-lg bg-teal-700 px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-60"
@@ -153,7 +183,6 @@ function MyListingsContent() {
                       Enviar a revisión
                     </button>
                   ) : null}
-
                   {listing.status === 'active' ? (
                     <>
                       <Link
@@ -176,7 +205,6 @@ function MyListingsContent() {
                       </button>
                     </>
                   ) : null}
-
                   {listing.status === 'paused' ? (
                     <button
                       className="rounded-lg border border-neutral-300 px-3 py-1.5 text-xs font-semibold text-neutral-800 disabled:opacity-60"
@@ -191,23 +219,46 @@ function MyListingsContent() {
                       Reanudar
                     </button>
                   ) : null}
-
-                  {listing.status !== 'sold' ? (
+                  {listing.status === 'sold' ? (
+                    <button
+                      className="rounded-lg border border-neutral-300 px-3 py-1.5 text-xs font-semibold text-neutral-800 disabled:opacity-60"
+                      type="button"
+                      onClick={() => void archiveListing(listing.id)}
+                      disabled={busy}
+                    >
+                      Archivar
+                    </button>
+                  ) : (
                     <button
                       className="rounded-lg border border-red-200 px-3 py-1.5 text-xs font-semibold text-red-700 disabled:opacity-60"
                       type="button"
-                      onClick={() => removeListing(listing.id)}
+                      onClick={() => {
+                        setDeleteError(null);
+                        setDeleting(listing);
+                      }}
                       disabled={busy}
                     >
                       Eliminar
                     </button>
-                  ) : null}
+                  )}{' '}
                 </div>
               </div>
             </article>
           );
         })}
       </div>
+      <DeleteListingModal
+        busy={deleteBusy}
+        error={deleteError}
+        listing={deleting}
+        onClose={() => {
+          if (!deleteBusy) {
+            setDeleting(null);
+            setDeleteError(null);
+          }
+        }}
+        onConfirm={submitDeletion}
+      />
     </main>
   );
 }

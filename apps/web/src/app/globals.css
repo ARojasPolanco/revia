@@ -1,5 +1,73 @@
 @import 'tailwindcss';
 
+@theme {
+  --color-paper: #f4f7f3;
+  --color-surface: #fcfefa;
+  --color-eucalyptus: #7fa08f;
+  --color-mustard: #c9933b;
+  --font-sans: var(--font-plus-jakarta), 'Segoe UI', sans-serif;
+
+  --color-teal-50: #e6efea;
+  --color-teal-100: #dde9e3;
+  --color-teal-200: #c8d8ce;
+  --color-teal-300: #a9c2b3;
+  --color-teal-400: #8fb0a0;
+  --color-teal-500: #7fa08f;
+  --color-teal-600: #5f8874;
+  --color-teal-700: #3f6754;
+  --color-teal-800: #2f5342;
+  --color-teal-900: #223a2e;
+  --color-teal-950: #17261f;
+
+  --color-neutral-50: #e6efea;
+  --color-neutral-100: #dde9e3;
+  --color-neutral-200: #d6ded6;
+  --color-neutral-300: #b9c9be;
+  --color-neutral-400: #64736b;
+  --color-neutral-500: #55645c;
+  --color-neutral-600: #47564e;
+  --color-neutral-700: #3a4841;
+  --color-neutral-800: #2f3b35;
+  --color-neutral-900: #26332d;
+  --color-neutral-950: #16201b;
+
+  --color-sky-50: #edf5f7;
+  --color-sky-100: #d9eaef;
+  --color-sky-200: #b9d8e0;
+  --color-sky-300: #8dbdc9;
+  --color-sky-400: #5f9cab;
+  --color-sky-500: #3f7f90;
+  --color-sky-600: #326676;
+  --color-sky-700: #2b5663;
+  --color-sky-800: #254752;
+  --color-sky-900: #213d46;
+  --color-sky-950: #10262d;
+
+  --color-amber-50: #fff8e8;
+  --color-amber-100: #fff0c8;
+  --color-amber-200: #ffe29b;
+  --color-amber-300: #ffd06b;
+  --color-amber-400: #f7b842;
+  --color-amber-500: #d99a2b;
+  --color-amber-600: #b87d1e;
+  --color-amber-700: #966318;
+  --color-amber-800: #764d14;
+  --color-amber-900: #5e3d12;
+  --color-amber-950: #382408;
+
+  --color-red-50: #fff1f0;
+  --color-red-100: #ffe1de;
+  --color-red-200: #ffc7c2;
+  --color-red-300: #fca5a0;
+  --color-red-400: #f37a72;
+  --color-red-500: #d94b44;
+  --color-red-600: #b93832;
+  --color-red-700: #9b2c27;
+  --color-red-800: #7f2521;
+  --color-red-900: #651d1a;
+  --color-red-950: #3d100e;
+}
+
 :root {
   color-scheme: light;
 }
@@ -17,16 +85,9 @@ body {
 
 body {
   margin: 0;
-  background: #fafafa;
-  color: #171717;
-  font-family:
-    system-ui,
-    -apple-system,
-    'Segoe UI',
-    Roboto,
-    'Helvetica Neue',
-    Arial,
-    sans-serif;
+  background: #f4f7f3;
+  color: #26332d;
+  font-family: var(--font-plus-jakarta), 'Segoe UI', sans-serif;
   -webkit-font-smoothing: antialiased;
   -webkit-tap-highlight-color: transparent;
 }
@@ -51,22 +112,58 @@ button:disabled {
   cursor: not-allowed;
 }
 
+input[type='checkbox'],
+input[type='radio'] {
+  accent-color: #c9933b;
+}
+
 img,
 video {
   max-width: 100%;
 }
 
-:focus-visible {
-  outline: 2px solid #0f766e;
-  outline-offset: 2px;
+::selection {
+  background: #c9933b;
+  color: #2c2110;
 }
 
-:is(button, a).bg-teal-700,
-:is(button, a).bg-teal-800,
+:focus-visible {
+  outline: 2px solid #3f6754;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 4px rgb(201 147 59 / 0.28);
+}
+
+.bg-white {
+  background-color: #fcfefa;
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: #64736b;
+}
+
+option {
+  background-color: #fcfefa;
+  color: #26332d;
+}
+
+.bg-teal-700 {
+  background-color: #7fa08f;
+  color: #17261f;
+}
+
+.bg-teal-800,
+.hover\:bg-teal-800:hover {
+  background-color: #6f917f;
+  color: #17261f;
+}
+
+.text-teal-100 {
+  color: #17261f;
+}
+
 :is(button, a).bg-red-700,
-:is(button, a).bg-red-800,
-:is(button, a).bg-neutral-800,
-:is(button, a).bg-neutral-900 {
+:is(button, a).bg-red-800 {
   color: #ffffff;
 }
 
@@ -88,6 +185,9 @@ video {
   }
 }
 
+.dialog-overlay {
+  background-color: rgb(38 51 45 / 0.42);
+}
 .dialog-overlay[data-state='open'] {
   animation: dialog-overlay-in 150ms ease-out;
 }

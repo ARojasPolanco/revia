@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useAuth } from '@/components/AuthProvider';
 import { useDialog } from '@/components/DialogProvider';
-import { AdminTabs, PageHeader } from '@/components/PageHeader';
+import { PageHeader } from '@/components/PageHeader';
 import { ProtectedRoute } from '@/components/ProtectedRoute';
 import { ApiError, apiFetch } from '@/lib/api';
 import { formatArs, listingCover, type Listing } from '@/lib/listings';
@@ -112,7 +112,6 @@ function ModerationContent() {
         description="Aprobá o rechazá publicaciones pendientes y revisá denuncias."
         title="Moderación de publicaciones"
       />
-      <AdminTabs current="/admin/publicaciones" role={user?.role} />
 
       {loading ? <p className="text-sm text-neutral-500">Cargando…</p> : null}
 

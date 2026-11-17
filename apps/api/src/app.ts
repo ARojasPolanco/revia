@@ -29,18 +29,6 @@ app.use(
   })
 );
 app.use(verifyOrigin);
-app.use(
-  rateLimit({
-    windowMs: 15 * 60 * 1000,
-    limit: 300,
-    standardHeaders: true,
-    legacyHeaders: false,
-    message: {
-      status: 'fail',
-      message: 'Demasiadas solicitudes. Probá más tarde.',
-    },
-  })
-);
 
 app.get('/health', (_req, res) => {
   res.status(200).json({
@@ -52,6 +40,21 @@ app.get('/health', (_req, res) => {
 });
 
 app.use('/uploads', express.static(uploadsDir, { maxAge: '7d', immutable: true }));
+
+app.use(
+  rateLimit({
+    windowMs: 15 * 60 * 1000,
+    limit: 2000,
+    standardHeaders: true,
+    legacyHeaders: false,
+    skip: () => envs.NODE_ENV === 'test',
+    message: {
+      status: 'fail',
+      message: 'Demasiadas solicitudes. Probá más tarde.',
+    },
+  })
+);
+
 app.use('/api/v1', apiRouter);
 
 app.all('*', notFoundHandler);

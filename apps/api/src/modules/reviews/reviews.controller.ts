@@ -3,6 +3,8 @@ import { z } from 'zod';
 import { uuidSchema } from '@revia/shared';
 import { catchAsync } from '../../errors/catchAsync.js';
 import { AppError } from '../../errors/appError.js';
+import { auditContext } from '../../utils/auditContext.js';
+import { recordAudit } from '../admin/audit.service.js';
 import * as reviewsService from './reviews.service.js';
 
 function parseId(value: string | undefined, message = 'No encontramos lo que buscabas.'): string {
@@ -81,6 +83,15 @@ export const listReviewReports = catchAsync(async (req: Request, res: Response) 
 export const hideReview = catchAsync(async (req: Request, res: Response) => {
   const review = await reviewsService.setReviewVisibility(parseId(req.params.id), false);
 
+  await recordAudit({
+    actorId: req.user!.id,
+    action: 'review.hidden',
+    entityType: 'review',
+    entityId: review.id,
+    summary: 'Ocultó una reseña.',
+    ...auditContext(req),
+  });
+
   res.status(200).json({
     status: 'success',
     review,
@@ -90,6 +101,15 @@ export const hideReview = catchAsync(async (req: Request, res: Response) => {
 export const showReview = catchAsync(async (req: Request, res: Response) => {
   const review = await reviewsService.setReviewVisibility(parseId(req.params.id), true);
 
+  await recordAudit({
+    actorId: req.user!.id,
+    action: 'review.shown',
+    entityType: 'review',
+    entityId: review.id,
+    summary: 'Volvió a mostrar una reseña.',
+    ...auditContext(req),
+  });
+
   res.status(200).json({
     status: 'success',
     review,
@@ -97,10 +117,22 @@ export const showReview = catchAsync(async (req: Request, res: Response) => {
 });
 
 export const resolveReport = catchAsync(async (req: Request, res: Response) => {
-  await reviewsService.resolveReviewReport(
-    parseId(req.params.id),
-    (req.body as { status: 'resolved' | 'dismissed' }).status
-  );
+  const reportId = parseId(req.params.id);
+  const status = (req.body as { status: 'resolved' | 'dismissed' }).status;
+
+  await reviewsService.resolveReviewReport(reportId, status);
+
+  await recordAudit({
+    actorId: req.user!.id,
+    action: `review_report.${status}`,
+    entityType: 'review_report',
+    entityId: reportId,
+    summary:
+      status === 'resolved'
+        ? 'Resolvió una denuncia de reseña.'
+        : 'Desestimó una denuncia de reseña.',
+    ...auditContext(req),
+  });
 
   res.status(200).json({
     status: 'success',

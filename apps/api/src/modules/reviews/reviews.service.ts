@@ -1,7 +1,7 @@
 import type { Includeable } from 'sequelize';
-import { DEFAULTS } from '@revia/shared';
 import { AppError } from '../../errors/appError.js';
 import { toPublicUser, type PublicUser } from '../auth/auth.service.js';
+import { getConfigValues } from '../config/config.service.js';
 import { createNotification } from '../notifications/notifications.service.js';
 import { Order } from '../orders/order.model.js';
 import { OrderEvent } from '../orders/orderEvent.model.js';
@@ -77,7 +77,7 @@ export async function createReview(
   orderId: string,
   input: { rating: number; comment?: string }
 ): Promise<ReviewView> {
-  const order = await Order.findByPk(orderId);
+  const [order, config] = await Promise.all([Order.findByPk(orderId), getConfigValues()]);
 
   if (!order || (order.buyerId !== authorId && order.sellerId !== authorId)) {
     throw new AppError('No encontramos esa compra.', 404);
@@ -88,11 +88,11 @@ export async function createReview(
   }
 
   const windowEndsAt = new Date(
-    order.completedAt.getTime() + DEFAULTS.maxReviewWindowDays * 24 * 60 * 60 * 1000
+    order.completedAt.getTime() + config.review_window_days * 24 * 60 * 60 * 1000
   );
 
   if (windowEndsAt.getTime() < Date.now()) {
-    throw new AppError('El plazo de 30 días para reseñar venció.', 409);
+    throw new AppError(`El plazo de ${config.review_window_days} días para reseñar venció.`, 409);
   }
 
   const existing = await Review.findOne({ where: { orderId, authorId } });
@@ -162,7 +162,7 @@ export async function getOrderReviewState(
   userId: string,
   orderId: string
 ): Promise<OrderReviewState> {
-  const order = await Order.findByPk(orderId);
+  const [order, config] = await Promise.all([Order.findByPk(orderId), getConfigValues()]);
 
   if (!order || (order.buyerId !== userId && order.sellerId !== userId)) {
     throw new AppError('No encontramos esa compra.', 404);
@@ -175,7 +175,7 @@ export async function getOrderReviewState(
   });
   const existing = reviews.find((review) => review.authorId === userId);
   const windowEndsAt = order.completedAt
-    ? new Date(order.completedAt.getTime() + DEFAULTS.maxReviewWindowDays * 24 * 60 * 60 * 1000)
+    ? new Date(order.completedAt.getTime() + config.review_window_days * 24 * 60 * 60 * 1000)
     : null;
   let canReview = false;
   let reason: string | null = null;
@@ -183,7 +183,7 @@ export async function getOrderReviewState(
   if (!completedStatuses().includes(order.status) || !order.completedAt) {
     reason = 'La compra todavía no está completada.';
   } else if (windowEndsAt && windowEndsAt.getTime() < Date.now()) {
-    reason = 'El plazo de 30 días para reseñar venció.';
+    reason = `El plazo de ${config.review_window_days} días para reseñar venció.`;
   } else if (existing) {
     reason = 'Ya dejaste una reseña para esta compra.';
   } else {

@@ -42,7 +42,7 @@ describe('PayoutCard', () => {
     render(<PayoutCard payout={payout} />);
 
     expect(screen.getByText('Campera payout')).toBeInTheDocument();
-    expect(screen.getByText('Pendiente')).toBeInTheDocument();
+    expect(screen.getByText('Pendiente de transferir')).toBeInTheDocument();
     expect(screen.getByText(/no configuró su cuenta de cobro/)).toBeInTheDocument();
     expect(screen.getByText(/15\.000/)).toBeInTheDocument();
     expect(screen.getByText(/El comprobante estará disponible/)).toBeInTheDocument();

@@ -2,6 +2,8 @@ import type { Request, Response } from 'express';
 import { payoutListQuerySchema, uuidSchema } from '@revia/shared';
 import { catchAsync } from '../../errors/catchAsync.js';
 import { AppError } from '../../errors/appError.js';
+import { auditContext } from '../../utils/auditContext.js';
+import { recordAudit } from '../admin/audit.service.js';
 import * as payoutRecords from './payoutRecords.service.js';
 import * as payoutsService from './payouts.service.js';
 
@@ -99,6 +101,15 @@ export const getPlatformEarnings = catchAsync(async (_req: Request, res: Respons
 export const markProcessing = catchAsync(async (req: Request, res: Response) => {
   const payout = await payoutRecords.markPayoutProcessing(req.user!.id, parseId(req.params.id));
 
+  await recordAudit({
+    actorId: req.user!.id,
+    action: 'payout.processing',
+    entityType: 'payout',
+    entityId: payout.id,
+    summary: `Marcó un payout de ${payout.amountArs} ARS como en proceso.`,
+    ...auditContext(req),
+  });
+
   res.status(200).json({
     status: 'success',
     payout,
@@ -112,6 +123,15 @@ export const markPaid = catchAsync(async (req: Request, res: Response) => {
     req.body as { operationId: string; receiptUrl?: string; note?: string }
   );
 
+  await recordAudit({
+    actorId: req.user!.id,
+    action: 'payout.paid',
+    entityType: 'payout',
+    entityId: payout.id,
+    summary: `Marcó un payout de ${payout.amountArs} ARS como pagado.`,
+    ...auditContext(req),
+  });
+
   res.status(200).json({
     status: 'success',
     payout,
@@ -119,11 +139,18 @@ export const markPaid = catchAsync(async (req: Request, res: Response) => {
 });
 
 export const markFailed = catchAsync(async (req: Request, res: Response) => {
-  const payout = await payoutRecords.markPayoutFailed(
-    req.user!.id,
-    parseId(req.params.id),
-    (req.body as { reason: string }).reason
-  );
+  const reason = (req.body as { reason: string }).reason;
+  const payout = await payoutRecords.markPayoutFailed(req.user!.id, parseId(req.params.id), reason);
+
+  await recordAudit({
+    actorId: req.user!.id,
+    action: 'payout.failed',
+    entityType: 'payout',
+    entityId: payout.id,
+    summary: `Marcó un payout de ${payout.amountArs} ARS como fallido.`,
+    data: { reason },
+    ...auditContext(req),
+  });
 
   res.status(200).json({
     status: 'success',
@@ -131,8 +158,22 @@ export const markFailed = catchAsync(async (req: Request, res: Response) => {
   });
 });
 
-export const reconcile = catchAsync(async (_req: Request, res: Response) => {
+export const reconcile = catchAsync(async (req: Request, res: Response) => {
   const result = await payoutRecords.reconcileTaloPayments();
+
+  await recordAudit({
+    actorId: req.user!.id,
+    action: 'payout.reconciled',
+    entityType: 'payout',
+    entityId: null,
+    summary: `Reconcilió ${result.checked} pago(s) con el proveedor.`,
+    data: {
+      checked: result.checked,
+      updated: result.updated,
+      mismatches: result.mismatches.length,
+    },
+    ...auditContext(req),
+  });
 
   res.status(200).json({
     status: 'success',

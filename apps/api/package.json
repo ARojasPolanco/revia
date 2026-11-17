@@ -18,10 +18,14 @@
     "seed:dev": "tsx src/seeders/seed.ts",
     "seed:categories": "tsx src/seeders/categories.ts",
     "seed:admin": "tsx src/seeders/seedAdmin.ts",
+    "seed:payments": "tsx src/seeders/seedPaymentsDemo.ts",
     "smoke:fase5-6": "tsx src/scripts/fase5-6-smoke.ts",
-    "smoke:fase7": "tsx src/scripts/payoutSmoke.ts"
+    "smoke:fase7": "tsx src/scripts/payoutSmoke.ts",
+    "email:test": "tsx src/scripts/emailSmoke.ts",
+    "r2:smoke": "tsx src/scripts/r2Smoke.ts"
   },
   "dependencies": {
+    "@aws-sdk/client-s3": "^3.1170.0",
     "@revia/shared": "*",
     "bcryptjs": "^2.4.3",
     "cookie-parser": "^1.4.7",
@@ -38,6 +42,7 @@
     "sequelize": "^6.37.5",
     "sharp": "^0.35.5",
     "umzug": "^3.8.2",
+    "web-push": "^4.0.0",
     "zod": "^3.24.1"
   },
   "devDependencies": {
@@ -49,6 +54,7 @@
     "@types/multer": "^2.3.0",
     "@types/node": "^22.10.2",
     "@types/supertest": "^6.0.2",
+    "@types/web-push": "^3.6.4",
     "supertest": "^7.0.0",
     "tsx": "^4.19.2",
     "typescript": "^5.7.2",

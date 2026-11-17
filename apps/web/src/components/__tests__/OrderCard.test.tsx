@@ -71,4 +71,12 @@ describe('OrderCard', () => {
       '/compras/order-1'
     );
   });
+
+  it('no muestra el estado interno de payout al comprador', () => {
+    render(<OrderCard order={{ ...order, status: 'payout_pending' }} href="/compras/order-1" />);
+
+    expect(screen.getByText('Completado')).toBeInTheDocument();
+    expect(screen.getByText(/Dejar reseña/)).toBeInTheDocument();
+    expect(screen.queryByText(/payout|transferencia/i)).not.toBeInTheDocument();
+  });
 });

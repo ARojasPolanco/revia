@@ -1,7 +1,17 @@
-import { describe, expect, it } from 'vitest';
-import { isAuthPath, safeNextPath } from '../navigation';
+import { beforeEach, describe, expect, it } from 'vitest';
+import {
+  clearAuthNext,
+  isAuthPath,
+  readAuthNext,
+  rememberAuthNext,
+  safeNextPath,
+} from '../navigation';
 
 describe('navigation', () => {
+  beforeEach(() => {
+    window.localStorage.clear();
+  });
+
   it('acepta rutas internas y conserva query y hash', () => {
     expect(safeNextPath('/compras?estado=pending#detalle')).toBe('/compras?estado=pending#detalle');
   });
@@ -20,5 +30,20 @@ describe('navigation', () => {
     expect(isAuthPath('/ingresar')).toBe(true);
     expect(isAuthPath('/ingresar/google')).toBe(true);
     expect(isAuthPath('/ingresarx')).toBe(false);
+  });
+
+  it('conserva el destino post-login en el navegador', () => {
+    rememberAuthNext('/publicaciones/listing-1?buy=1');
+
+    expect(readAuthNext()).toBe('/publicaciones/listing-1?buy=1');
+
+    clearAuthNext();
+    expect(readAuthNext()).toBeNull();
+  });
+
+  it('no guarda destinos externos', () => {
+    rememberAuthNext('https://example.com');
+
+    expect(readAuthNext()).toBeNull();
   });
 });

@@ -23,32 +23,43 @@ function layout(title: string, preheader: string, body: string): string {
   <div style="display:none;max-height:0;overflow:hidden;opacity:0;color:transparent;">
     ${escapeHtml(preheader)}
   </div>
-  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0;padding:0;background:#f6f7f5;">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0;padding:0;background:#f5f5f4;">
     <tr>
       <td align="center" style="padding:32px 16px;">
-        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background:#ffffff;border:1px solid #e5e7eb;border-radius:16px;overflow:hidden;">
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background:#ffffff;border:1px solid #e7e5e4;border-radius:20px;overflow:hidden;">
           <tr>
-            <td style="padding:28px 28px 0;font-family:Arial,Helvetica,sans-serif;">
-              <div style="font-size:24px;font-weight:800;letter-spacing:-0.4px;color:#0f766e;">
-                REVIA
-              </div>
-              <div style="padding-top:4px;font-size:12px;color:#6b7280;">
-                Marketplace de segunda mano en Bahía Blanca
-              </div>
+            <td style="height:6px;background:#0f766e;font-size:0;line-height:0;">&nbsp;</td>
+          </tr>
+          <tr>
+            <td style="padding:28px 32px 0;font-family:Arial,Helvetica,sans-serif;">
+              <table role="presentation" cellpadding="0" cellspacing="0" border="0">
+                <tr>
+                  <td style="vertical-align:middle;">
+                    <img src="${escapeHtml(appUrl)}/icons/icon-192.png" width="46" height="46" alt="REVIA" style="display:block;width:46px;height:46px;border-radius:12px;" />
+                  </td>
+                  <td style="padding-left:14px;vertical-align:middle;">
+                    <div style="font-size:24px;line-height:1;font-weight:800;letter-spacing:-0.5px;color:#171717;">REVIA</div>
+                    <div style="padding-top:5px;font-size:10px;font-weight:700;letter-spacing:2px;color:#0f766e;">COMPRÁ · VENDÉ · DESCUBRÍ</div>
+                  </td>
+                </tr>
+              </table>
             </td>
           </tr>
           <tr>
-            <td style="padding:28px;font-family:Arial,Helvetica,sans-serif;color:#171717;">
-              <h1 style="margin:0 0 16px;font-size:24px;line-height:1.3;color:#171717;">
-                ${title}
-              </h1>
+            <td style="padding:26px 32px 0;font-family:Arial,Helvetica,sans-serif;color:#171717;">
+              <h1 style="margin:0;font-size:30px;line-height:1.15;letter-spacing:-1px;color:#171717;">${title}</h1>
+            </td>
+          </tr>
+          <tr>
+            <td style="padding:16px 32px 6px;font-family:Arial,Helvetica,sans-serif;color:#171717;">
               ${body}
             </td>
           </tr>
           <tr>
-            <td style="border-top:1px solid #e5e7eb;padding:18px 28px;font-family:Arial,Helvetica,sans-serif;font-size:12px;line-height:1.6;color:#6b7280;">
-              ¿Dudas? Escribinos a ${escapeHtml(support)}.<br />
-              <a href="${escapeHtml(appUrl)}" style="color:#0f766e;text-decoration:none;">REVIA</a>
+            <td style="border-top:1px solid #e7e5e4;padding:20px 32px 28px;font-family:Arial,Helvetica,sans-serif;font-size:11px;line-height:1.6;color:#737373;">
+              <strong style="color:#525252;">REVIA</strong> · Bahía Blanca, Argentina<br />
+              Compra protegida, venta simple.<br /><br />
+              ¿Dudas? Escribinos a ${escapeHtml(support)}.
             </td>
           </tr>
         </table>
@@ -57,7 +68,6 @@ function layout(title: string, preheader: string, body: string): string {
   </table>
 `;
 }
-
 function paragraph(text: string): string {
   return `<p style="margin:0 0 16px;font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.65;color:#374151;">${text}</p>`;
 }
@@ -66,8 +76,8 @@ function button(url: string, label: string): string {
   return `
   <table role="presentation" cellpadding="0" cellspacing="0" style="margin:24px 0;">
     <tr>
-      <td align="center" style="border-radius:8px;background:#0f766e;">
-        <a href="${escapeHtml(url)}" style="display:inline-block;padding:14px 26px;font-family:Arial,Helvetica,sans-serif;font-size:14px;font-weight:700;line-height:1;color:#ffffff;text-decoration:none;border-radius:8px;">
+      <td align="center" style="border-radius:12px;background:#0f766e;">
+        <a href="${escapeHtml(url)}" style="display:inline-block;padding:14px 24px;font-family:Arial,Helvetica,sans-serif;font-size:14px;font-weight:700;line-height:1;color:#ffffff;text-decoration:none;border-radius:12px;">
           ${label}
         </a>
       </td>
@@ -133,8 +143,14 @@ export class MailService {
     }
   }
 
-  async sendVerificationEmail(input: { to: string; name: string; token: string }) {
-    const url = `${appUrl}/verificar-email?token=${encodeURIComponent(input.token)}`;
+  async sendVerificationEmail(input: { to: string; name: string; token: string; next?: string }) {
+    const params = new URLSearchParams({ token: input.token });
+
+    if (input.next && input.next !== '/') {
+      params.set('next', input.next);
+    }
+
+    const url = `${appUrl}/verificar-email?${params.toString()}`;
 
     if (!resend) {
       logger.info('Link de verificación (desarrollo)', { url });
@@ -204,6 +220,32 @@ export class MailService {
     });
   }
 
+  async sendDisputeResolvedEmail(input: {
+    to: string;
+    name: string;
+    title: string;
+    body: string;
+    orderTitle: string;
+    disputeId: string;
+  }) {
+    const url = `${appUrl}/disputas/${input.disputeId}`;
+
+    return this.send({
+      to: input.to,
+      subject: `${input.title} - REVIA`,
+      text: `${input.title}\n\n${input.body}\n\nVenta: ${input.orderTitle}\n\nVer el detalle: ${url}`,
+      html: layout(
+        input.title,
+        'La disputa de tu operación en REVIA fue resuelta.',
+        `
+          ${paragraph(`Hola ${escapeHtml(input.name)}, la disputa de la venta <strong>${escapeHtml(input.orderTitle)}</strong> fue resuelta.`)}
+          ${paragraph(escapeHtml(input.body))}
+          ${button(url, 'Ver resolución')}
+          ${note('Este mensaje se envía a comprador y vendedor porque la resolución afecta a ambas partes.')}
+        `
+      ),
+    });
+  }
   async sendKycApprovedEmail(input: { to: string; name: string }) {
     return this.send({
       to: input.to,
@@ -267,6 +309,7 @@ export function sendVerificationEmail(input: {
   to: string;
   name: string;
   token: string;
+  next?: string;
 }): Promise<unknown> {
   return mailService.sendVerificationEmail(input);
 }

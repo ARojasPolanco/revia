@@ -4,6 +4,8 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { app } from '../app.js';
 import { sequelize } from '../config/database.js';
 import { migrateUp } from '../config/migrator.js';
+import { Listing } from '../modules/listings/listing.model.js';
+import { ListingDeletion } from '../modules/listings/listingDeletion.model.js';
 import { User } from '../modules/users/user.model.js';
 import { seedCategories } from '../seeders/categories.js';
 
@@ -336,6 +338,65 @@ describe('publicaciones', () => {
     await buyer.delete(`/api/v1/listings/${listingId}/favorite`);
     const after = await buyer.get(`/api/v1/listings/${listingId}/favorite`);
     expect(after.body.favorite).toBe(false);
+  });
+
+  it('elimina con motivo y lo expone en la auditoría de eliminadas', async () => {
+    const seller = await createSeller('seller-delete@revia.test');
+    const listingId = await createActiveListing(seller);
+
+    const withoutReason = await seller.delete(`/api/v1/listings/${listingId}`);
+    expect(withoutReason.status).toBe(422);
+
+    const withoutNote = await seller
+      .delete(`/api/v1/listings/${listingId}`)
+      .send({ reasonCode: 'other' });
+    expect(withoutNote.status).toBe(422);
+
+    const deleted = await seller
+      .delete(`/api/v1/listings/${listingId}`)
+      .send({ reasonCode: 'sold_elsewhere', reasonNote: 'La vendí por Instagram.' });
+
+    expect(deleted.status).toBe(200);
+
+    const row = await ListingDeletion.findOne({ where: { listingId } });
+    expect(row?.reasonCode).toBe('sold_elsewhere');
+    expect(row?.listingTitle).toBe('Campera de prueba');
+    expect(row?.priceArs).toBe(15_000);
+
+    const admin = await createAdmin('admin-delete@revia.test');
+    const audit = await admin.get('/api/v1/admin/listings/deleted');
+
+    expect(audit.status).toBe(200);
+    expect(audit.body.summary.total).toBe(1);
+    expect(audit.body.summary.byReason.sold_elsewhere).toBe(1);
+    expect(audit.body.summary.totalAmountArs).toBe(15_000);
+    expect(audit.body.deletions[0].reasonLabel).toBe('Lo vendí en otra plataforma');
+  });
+
+  it('bloquea eliminar una vendida y permite archivarla del panel', async () => {
+    const seller = await createSeller('seller-archive@revia.test');
+    const listingId = await createActiveListing(seller);
+
+    await Listing.update({ status: 'sold' }, { where: { id: listingId } });
+
+    const deleted = await seller
+      .delete(`/api/v1/listings/${listingId}`)
+      .send({ reasonCode: 'sold_elsewhere' });
+    expect(deleted.status).toBe(409);
+
+    const archived = await seller.post(`/api/v1/listings/${listingId}/archive`);
+    expect(archived.status).toBe(200);
+
+    const mine = await seller.get('/api/v1/me/listings');
+    expect(mine.body.listings.some((listing: { id: string }) => listing.id === listingId)).toBe(
+      false
+    );
+
+    const row = await Listing.findByPk(listingId);
+    expect(row?.sellerArchivedAt).not.toBeNull();
+
+    const publicDetail = await request(app).get(`/api/v1/listings/${listingId}`);
+    expect(publicDetail.status).toBe(200);
   });
 
   it('busca por texto y filtra por categoría, precio y orden', async () => {

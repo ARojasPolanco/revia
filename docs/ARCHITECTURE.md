@@ -193,9 +193,9 @@ Vendedor → POST /kyc/session → Didit crea sesión
 5. Se guarda la URL pública/CDN y el orden en `listing_photos`.
 6. Al eliminar una publicación se hace soft delete y se limpian assets por job.
 
-En desarrollo, las fotos de publicaciones se guardan en `apps/api/uploads/listings/<listingId>/` y se sirven desde `/uploads`. En producción se migrarán a R2/Cloudinary; el disco de Render es efímero.
+**Almacenamiento (implementado):** con las cinco variables `R2_*` cargadas, `config/r2.ts` sube los assets a Cloudflare R2 con `@aws-sdk/client-s3` y devuelve la URL pública (`R2_PUBLIC_URL`). Claves: `listings/{listing_id}/{photo_id}.webp` (+ `-thumb`), `avatars/{user_id}-{timestamp}.webp` y `disputes/{dispute_id}/{uuid}.webp`. Los objetos se marcan `Cache-Control: public, max-age=31536000, immutable`. En `NODE_ENV=test`, o si falta alguna variable, se usa el disco local (`apps/api/uploads/…`) servido desde `/uploads`; en producción con R2 sin configurar la API emite un warning al arrancar porque el disco de Render es efímero.
 
-**Avatares:** en desarrollo se procesan con `sharp` (512×512, WebP) y se guardan en `apps/api/uploads/avatars`, servidos desde `/uploads`. En producción se migrará a R2 o Cloudinary; el disco de Render es efímero y no debe usarse para almacenamiento permanente.
+**URL pública:** `R2_PUBLIC_URL` apunta al subdominio `r2.dev` durante el desarrollo. Para producción se reemplaza por el dominio propio/CDN (ej. `https://cdn.revia.com.ar`) sin cambios de código; solo se actualiza la variable y se reconstruyen las URLs nuevas, ya que las guardadas en DB conservan el host anterior.
 
 ## 8. Tiempo real y notificaciones
 
@@ -203,7 +203,7 @@ En desarrollo, las fotos de publicaciones se guardan en `apps/api/uploads/listin
 - **Notificaciones in-app:** polling cada 30 s o al recuperar foco.
 - **Push:** `web-push` + VAPID + service worker. Se pide permiso solo con gesto explícito. Se podan suscripciones con 404/410.
 - **Email:** Resend solo para verificación, reset y seguridad de cuenta. Los eventos de operación van por in-app + push; los comprobantes se descargan bajo demanda.
-- Se persiste la notificación antes de enviar push.
+- Se persiste la notificación antes de enviar push. Cada dispositivo guarda su suscripción en push_subscriptions y las suscripciones vencidas (404/410) se podan automáticamente. En iOS, Web Push requiere iOS 16.4+ y la PWA instalada.
 - Si el usuario estaba desconectado, recupera por API.
 
 ## 9. Jobs programados
@@ -265,7 +265,7 @@ Tablas principales:
 | `config`                    | Parámetros editables con whitelist.                         |
 | `listing_reports`           | Denuncias de publicaciones.                                 |
 | `audit_logs`                | Acciones administrativas y de finanzas.                     |
-| `metrics_events`            | Eventos de negocio.                                         |
+| `metrics_events`            | Reservada; las métricas actuales se calculan por consultas. |
 | `errors`                    | Errores 5xx/no operativos.                                  |
 
 Reglas:
@@ -377,3 +377,21 @@ Se reutilizan patrones y módulos, adaptados a TypeScript:
 - Reseñas bidireccionales 1-5, ventana de 30 días, promedio público, denuncia y ocultamiento por moderación.
 - UI: `/disputas`, `/disputas/[id]`, `/admin/disputas`, `/cupones`, `/admin/resenas` y reseñas en compras/ventas/perfil.
 - Tests: **78 API + 14 web**; build/lint verdes; migración `010` down/up verificada.
+
+## 19. Fase 10 implementada (2026-11-13)
+
+- Migración `012_config_audit`: `config` (clave, valor JSONB, `updated_by`) y `audit_logs` (actor, acción, entidad, resumen, datos, IP, user agent).
+- `config` usa `CONFIG_KEYS`/`DEFAULT_CONFIG` como whitelist y fallback; Tasa, midpoint, ofertas, reclamos, disputas, cupones y reseñas leen valores efectivos.
+- Módulo `admin` con métricas, usuarios/KYC, pedidos/reembolsos, avisos masivos y auditoría; los routers existentes de moderación, finanzas, disputas y reseñas registran auditoría.
+- Frontend con shell admin propio: dashboard, usuarios, verificaciones, pedidos, configuración, avisos y auditoría; el chrome público se oculta en `/admin`.
+- Tests: **94 API + 18 web**; build/lint y migración `012` down/up.
+
+## 20. Fase 10.5 implementada (2026-11-14)
+
+- Vista operativa derivada `/admin/pagos`: estados humanos, semáforo, pestañas separadas para atención y “no pagar”, y detalle único con historial combinado.
+- Acciones de pago en dos pasos (`start` y `confirm`), reintento, aviso al vendedor y resolución de disputas desde el mismo caso.
+- Configuración del panel en solo lectura; la fuente de verdad es `DEFAULT_CONFIG` y los cambios requieren deploy.
+- Migración `013_dispute_private_messages`: hilos privados de soporte con comprador y vendedor por separado; la evidencia sigue siendo de las partes.
+- Evidencia fotográfica de disputas por archivo (`multipart image`, JPG/PNG/WebP hasta 5 MB), procesada con `sharp`; la UI ya no pide una URL para imágenes.
+- Migración `015_dispute_mediation`: `mediation_started_at` en disputas. La mediación puede iniciarla soporte o activarse al vencer el SLA; cierra el chat directo y mantiene evidencia e hilos privados.
+- Tests: **100 API + 18 web**; build/lint verdes.

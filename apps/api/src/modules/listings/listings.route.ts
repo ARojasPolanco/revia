@@ -3,6 +3,7 @@ import { z } from 'zod';
 import {
   createListingSchema,
   createOfferSchema,
+  deleteListingSchema,
   rejectListingSchema,
   reportListingSchema,
   updateListingSchema,
@@ -14,6 +15,7 @@ import {
   requireVerifiedEmail,
   restrictTo,
 } from '../../middlewares/auth.js';
+import { uploadRateLimit } from '../../middlewares/rateLimits.js';
 import { listingPhotosUpload } from '../../middlewares/upload.js';
 import { validateBody } from '../../middlewares/validate.js';
 import * as offersController from '../offers/offers.controller.js';
@@ -56,6 +58,7 @@ listingsRouter.post(
   requireVerifiedEmail,
   requireKycApproved,
   requireOnboardingCompleted,
+  uploadRateLimit,
   listingPhotosUpload.array('photos', 10),
   controller.uploadPhotos
 );
@@ -82,7 +85,15 @@ listingsRouter.post('/:id/pause', protect, requireVerifiedEmail, controller.paus
 
 listingsRouter.post('/:id/resume', protect, requireVerifiedEmail, controller.resumeListing);
 
-listingsRouter.delete('/:id', protect, requireVerifiedEmail, controller.deleteListing);
+listingsRouter.post('/:id/archive', protect, requireVerifiedEmail, controller.archiveListing);
+
+listingsRouter.delete(
+  '/:id',
+  protect,
+  requireVerifiedEmail,
+  validateBody(deleteListingSchema),
+  controller.deleteListing
+);
 
 listingsRouter.post(
   '/:id/report',
@@ -120,6 +131,7 @@ export const adminListingsRouter = Router();
 adminListingsRouter.use(protect, restrictTo('admin', 'moderator'));
 
 adminListingsRouter.get('/', controller.adminListListings);
+adminListingsRouter.get('/deleted', controller.adminListDeletedListings);
 adminListingsRouter.post('/:id/approve', controller.approveListing);
 adminListingsRouter.post(
   '/:id/reject',

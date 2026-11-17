@@ -411,3 +411,91 @@ Formato: `D-XXX · fecha · estado`. Estados: `aceptada`, `revisar`, `reemplazad
 - Contexto: enviar un email por cada compra, pago, entrega o payout satura el servicio de mails y duplica las notificaciones.
 - Decisión: Resend se reserva para verificación de email, recuperación de contraseña y avisos críticos de seguridad. Los eventos de operación se notifican in-app y por Web Push. Los comprobantes PDF se descargan desde la cuenta y no se envían automáticamente.
 - Consecuencias: menor volumen de emails, una sola fuente de verdad para eventos operativos y menos riesgo de spam.
+
+## D-052 - 2026-11-12 - aceptada
+
+**Push por dispositivo y VAPID opcional en desarrollo.**
+
+- Contexto: las notificaciones in-app ya existen, pero el MVP necesita avisar sin app nativa y sin depender del email operativo.
+- Decisión: cada suscripción Web Push se guarda por dispositivo en `push_subscriptions`. El backend envía push después de persistir la notificación y poda endpoints inválidos 404/410. Sin claves VAPID el sistema sigue funcionando en desarrollo, pero el frontend muestra push como no configurado.
+- Consecuencias: producción requiere VAPID; iOS 16.4+ solo recibe push con la PWA instalada en la pantalla de inicio.
+
+## D-053 - 2026-11-13 - aceptada
+
+**Resolución de disputas también por email.**
+
+- Contexto: la resolución de una disputa afecta dinero, plazos y confianza de comprador y vendedor; el push puede perderse o no estar instalado.
+- Decisión: al resolver una disputa se envía email a comprador y vendedor con el resultado, el motivo y el enlace al caso, además de la notificación in-app/push existente. Es la única excepción operativa al criterio de D-051.
+- Consecuencias: ambas partes tienen constancia del cierre; el email no se usa para el resto de eventos operativos.
+
+## D-054 - 2026-11-13 - aceptada
+
+**Configuración operativa con whitelist y fallback a defaults.**
+
+- Contexto: la Tasa, límites de ofertas, ventanas y SLA deben poder ajustarse sin deploy.
+- Decisión: los valores viven en la tabla `config`; `GET /config` y `PUT /config` están limitados a admin y solo aceptan `CONFIG_KEYS`. Si una clave falta, el backend usa `DEFAULT_CONFIG`. Los cambios aplican a operaciones nuevas, no a snapshots existentes.
+- Consecuencias: Tasa y reglas críticas dejan de estar hardcodeadas; toda edición queda auditada.
+
+## D-055 - 2026-11-13 - aceptada
+
+**Auditoría administrativa centralizada.**
+
+- Contexto: las acciones de admin y finanzas necesitan trazabilidad más allá de los eventos de dominio.
+- Decisión: `audit_logs` registra actor, acción, entidad, resumen, datos, IP y user agent. Se escribe desde servicios/controladores admin y se consulta con `GET /admin/audit-logs` (solo admin). Los logs son inmutables.
+- Consecuencias: se pueden reconstruir decisiones operativas sin exponer tokens ni datos sensibles.
+
+## D-056 - 2026-11-14 - aceptada
+
+**Vista operativa única para pagos manuales.**
+
+- Contexto: el operador tenía que revisar Pedidos, Finanzas y Disputas para decidir si pagar, y los estados técnicos no explicaban la acción siguiente.
+- Decisión: la operación de dinero se presenta como una vista derivada de "Pagos" por venta, con un estado humano, un semáforo de acción y una única acción principal. Disputas y reembolsos se muestran como bloqueos del mismo caso, no como módulos separados para finanzas. La vista se calcula desde las entidades actuales; no se crea un estado paralelo que pueda divergir.
+- Consecuencias: menos saltos entre pantallas, operadores sin conocimiento técnico pueden decidir; el detalle técnico y la auditoría siguen disponibles. El diseño detallado vive en `docs/PAYMENTS-OPS.md`.
+
+## D-057 - 2026-11-14 - aceptada
+
+**Configuración visible pero no editable desde el panel.**
+
+- Contexto: cambiar Tasa, ventanas y SLA desde una sesión admin es demasiado riesgoso para el MVP.
+- Decisión: el panel muestra los valores efectivos, pero no permite editarlos. La fuente de verdad pasa a `DEFAULT_CONFIG` en código; modificar un valor requiere cambio y deploy. Se retiran `PUT /config` y el formulario de edición. Reemplaza la parte editable de D-054.
+- Consecuencias: menos riesgo operativo y cambios auditables por Git; la tabla `config` deja de ser fuente de verdad y queda solo para lectura/observabilidad temporal.
+
+## D-058 - 2026-11-14 - aceptada
+
+**Detalles de la operación de pagos.**
+
+- Contexto: la vista única necesita reglas claras para no reintroducir ambigüedad.
+- Decisión: el pago al vendedor mantiene dos pasos explícitos (iniciar y confirmar transferencia); “Con atención” y “No pagar” son pestañas separadas; soporte ve Pagos en modo lectura; los reembolsos parciales fuera de disputa se permiten en las etapas ya soportadas y requieren tests específicos.
+- Consecuencias: el operador distingue espera de conflicto y de pago en curso; no se duplican transferencias; los parciales quedan marcados como área a testear.
+
+## D-059 - 2026-11-15 - aceptada
+
+**Eliminación con motivo y archivo de publicaciones vendidas.**
+
+- Contexto: el vendedor no podía quitar de su panel una publicación vendida sin romper la orden, y las eliminaciones no dejaban rastro para entender demanda no concretada.
+- Decisión: las publicaciones no vendidas se eliminan con `reasonCode` y `reasonNote` opcional; se guarda un snapshot en `listing_deletions` para auditoría interna. Las vendidas no se eliminan: se archivan con `seller_archived_at` y desaparecen de `Mis publicaciones`, pero conservan orden, chat, disputa, reseñas y payout. Moderación y admin consultan las eliminadas en `/admin/eliminadas`.
+- Consecuencias: no se rompe historial transaccional, el vendedor limpia su panel y REVIA obtiene una señal de lost-sales sin exponer motivos al comprador.
+
+## D-060 - 2026-11-15 - aceptada
+
+**Evidencia fotográfica de disputas por archivo, no por URL.**
+
+- Contexto: pedirle al comprador una URL para adjuntar una foto no es usable y excluye a quien tiene la evidencia en el teléfono. D-049 había dejado la carga de archivos para una fase posterior.
+- Decisión: `POST /disputes/:id/evidence/image` recibe `multipart/form-data` con el campo `image`, procesa JPG/PNG/WebP de hasta 5 MB con `sharp`, guarda un WebP de hasta 1600 px y registra `dispute_evidence.kind = 'image'`. La UI muestra un selector de archivo para imágenes; enlaces y texto siguen disponibles para otros tipos de evidencia. Reemplaza la parte de D-049 que pedía una URL para imágenes.
+- Consecuencias: el comprador y el vendedor pueden adjuntar evidencia desde el dispositivo; se mantiene el límite de 5 MB y el mismo storage local/R2 previsto para fotos de publicaciones.
+
+## D-061 - 2026-11-15 - aceptada
+
+**Mediación de disputas con chat directo cerrado.**
+
+- Contexto: en el reclamo las partes necesitan verse, responder y aportar pruebas, pero la conversación libre puede escalar y entorpecer la resolución. Vinted y Mercado Libre mantienen el caso visible y derivan a soporte o mediación cuando no hay acuerdo.
+- Decisión: la disputa conserva una etapa de reclamo con motivo y evidencia visibles para ambas partes. Si no hay acuerdo o vence el SLA de 72 h, pasa a mediación con `mediation_started_at`: se bloquean los mensajes directos (`409`), pero se mantienen la evidencia y los hilos privados con soporte. Soporte puede iniciar la mediación manualmente o se activa de forma diferida al consultar una disputa vencida.
+- Consecuencias: se evita la escalada sin dejar a las partes sin defensa ni acceso a las pruebas; soporte conserva el control del caso y la trazabilidad.
+
+## D-062 - 2026-11-17 - aceptada
+
+**Cloudflare R2 como storage de producción con fallback local.**
+
+- Contexto: el disco de Render es efímero y las fotos de publicaciones, avatares y evidencia de disputas se guardaban localmente. Las credenciales R2 ya estaban reservadas en el entorno pero sin integración.
+- Decisión: `config/r2.ts` encapsula `@aws-sdk/client-s3` y expone `isR2Enabled`, `uploadObject` y `buildPublicUrl`. Si las cinco variables `R2_*` están presentes y `NODE_ENV` no es `test`, los tres flujos suben a R2 con claves `listings/…`, `avatars/…` y `disputes/…`; en caso contrario siguen usando `apps/api/uploads/`. `R2_PUBLIC_URL` permite cambiar de `r2.dev` a un dominio propio/CDN sin tocar código. En producción sin R2 se emite un warning al arrancar.
+- Consecuencias: los tests no dependen de la red ni de credenciales; el entorno local funciona sin R2; las URLs guardadas en DB conservan el host con el que se subieron, por lo que un cambio de dominio afecta solo a assets nuevos salvo migración explícita.
