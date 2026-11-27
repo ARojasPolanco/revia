@@ -4,13 +4,14 @@ import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { useDialog } from '@/components/DialogProvider';
+import { OrderChatButton } from '@/components/OrderChatButton';
 import { OrderReviews } from '@/components/OrderReviews';
 import { OrderTimeline } from '@/components/OrderTimeline';
 import { PaymentInstructions } from '@/components/PaymentInstructions';
 import { ProtectedRoute } from '@/components/ProtectedRoute';
 import { ApiError, apiFetch } from '@/lib/api';
 import { DELIVERY_LABELS, formatArs } from '@/lib/listings';
-import { buyerOrderStatusLabel, formatDateTime, formatRemaining, type Order } from '@/lib/orders';
+import { buyerOrderStatusLabel, formatDateTime, type Order } from '@/lib/orders';
 
 function PurchaseDetailContent() {
   const params = useParams<{ id: string }>();
@@ -26,7 +27,7 @@ function PurchaseDetailContent() {
   const [disputeDescription, setDisputeDescription] = useState('');
   const [disputeBusy, setDisputeBusy] = useState(false);
   const [disputeError, setDisputeError] = useState<string | null>(null);
-  const { confirm } = useDialog();
+  const { alert, confirm } = useDialog();
 
   const load = useCallback(async () => {
     if (!orderId) {
@@ -155,6 +156,14 @@ function PurchaseDetailContent() {
     }
   }
 
+  async function showDeliveryCodeHelp() {
+    await alert({
+      title: 'Tu código de entrega es privado',
+      message:
+        'Es de un solo uso y solo lo ves vos.\n\nMostralo al vendedor en persona, cuando tengas el artículo en la mano. No lo compartas por chat, foto ni captura de pantalla.\n\nCuando el vendedor lo valida, la entrega queda registrada en REBIA.',
+    });
+  }
+
   if (loading) {
     return (
       <main className="mx-auto flex min-h-screen w-full max-w-3xl items-center justify-center px-5">
@@ -236,7 +245,7 @@ function PurchaseDetailContent() {
           ) : null}
           <div className="flex justify-between gap-4">
             <dt>
-              Tasa de REVIA ({order.tasaPercent}% + {formatArs(order.tasaFixedArs)})
+              Tasa de REBIA ({order.tasaPercent}% + {formatArs(order.tasaFixedArs)})
             </dt>
             <dd className="font-medium text-neutral-900">{formatArs(order.tasaAmountArs)}</dd>
           </div>
@@ -252,14 +261,17 @@ function PurchaseDetailContent() {
           </div>
         </dl>
 
-        {order.seller ? (
-          <Link
-            className="text-xs font-semibold text-teal-700"
-            href={`/vendedores/${order.seller.id}`}
-          >
-            Ver perfil del vendedor
-          </Link>
-        ) : null}
+        <div className="flex flex-wrap items-center gap-3">
+          {order.seller ? (
+            <Link
+              className="text-xs font-semibold text-teal-700"
+              href={`/vendedores/${order.seller.id}`}
+            >
+              Ver perfil del vendedor
+            </Link>
+          ) : null}
+          <OrderChatButton orderId={order.id} label="Contactar vendedor" />
+        </div>
       </section>
 
       {error ? (
@@ -345,11 +357,18 @@ function PurchaseDetailContent() {
 
       {order.deliveryCode ? (
         <section className="flex flex-col gap-3 rounded-2xl border border-teal-200 bg-teal-50 p-5">
-          <div>
-            <h2 className="text-sm font-bold text-teal-950">Tu código de entrega</h2>
-            <p className="mt-1 text-xs text-teal-900">
-              Mostralo al vendedor cuando recibas el artículo. Es de un solo uso.
-            </p>
+          <div className="flex flex-wrap items-start justify-between gap-2">
+            <div>
+              <h2 className="text-sm font-bold text-teal-950">Tu código de entrega</h2>
+              <p className="mt-1 text-xs text-teal-900">Privado y de un solo uso.</p>
+            </div>
+            <button
+              className="text-xs font-semibold text-teal-700 underline underline-offset-2"
+              type="button"
+              onClick={() => void showDeliveryCodeHelp()}
+            >
+              Cómo funciona
+            </button>
           </div>
           <p className="font-mono text-4xl font-black tracking-[0.35em] text-teal-950">
             {order.deliveryCode}
@@ -369,7 +388,7 @@ function PurchaseDetailContent() {
           <h2 className="text-sm font-bold text-neutral-900">Entrega y recepción</h2>
           <p className="text-sm text-neutral-600">
             {order.status === 'delivered'
-              ? `Tenés ${formatRemaining(order.claimWindowEndsAt)} para abrir un reclamo.`
+              ? 'Entrega registrada. Si todo está bien, confirmá la recepción para cerrar la compra.'
               : 'Coordiná la entrega con el vendedor. Cuando recibas el artículo, confirmá la recepción.'}
           </p>
           <div className="flex flex-wrap gap-2">
@@ -404,18 +423,21 @@ function PurchaseDetailContent() {
       ) : null}
 
       {order.status === 'delivered' ? (
-        <section className="flex flex-col gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-5">
+        <section className="flex flex-col gap-3 rounded-2xl border border-neutral-200 bg-white p-5 shadow-sm">
           <div>
-            <h2 className="text-sm font-bold text-amber-950">¿Algo no salió bien?</h2>
-            <p className="mt-1 text-xs text-amber-900">
-              Podés abrir una disputa dentro de las 48 horas desde la entrega.
+            <h2 className="text-sm font-bold text-neutral-900">
+              ¿Necesitás ayuda con esta compra?
+            </h2>
+            <p className="mt-1 text-xs text-neutral-500">
+              Si el artículo no llegó o no es lo que esperabas, podés abrir una disputa y la
+              revisamos.
             </p>
           </div>
 
           {disputeOpen ? (
             <div className="flex flex-col gap-2">
               <select
-                className="rounded-xl border border-amber-300 bg-white px-3 py-2 text-sm"
+                className="rounded-xl border border-neutral-300 bg-white px-3 py-2 text-sm"
                 value={disputeReason}
                 onChange={(event) => setDisputeReason(event.target.value)}
               >
@@ -423,7 +445,7 @@ function PurchaseDetailContent() {
                 <option value="not_received">No recibí el artículo</option>
               </select>
               <textarea
-                className="min-h-24 rounded-xl border border-amber-300 bg-white px-3 py-2 text-sm outline-none focus:border-teal-600"
+                className="min-h-24 rounded-xl border border-neutral-300 bg-white px-3 py-2 text-sm outline-none focus:border-teal-600"
                 minLength={20}
                 maxLength={2000}
                 placeholder="Contanos qué pasó con el mayor detalle posible."
@@ -432,7 +454,7 @@ function PurchaseDetailContent() {
               />
               <div className="flex flex-wrap gap-2">
                 <button
-                  className="rounded-xl bg-red-700 px-4 py-2 text-sm font-semibold text-white disabled:opacity-60"
+                  className="rounded-xl bg-neutral-900 px-4 py-2 text-sm font-semibold text-white disabled:opacity-60"
                   type="button"
                   onClick={() => void openOrderDispute()}
                   disabled={disputeBusy || disputeDescription.trim().length < 20}
@@ -450,7 +472,7 @@ function PurchaseDetailContent() {
             </div>
           ) : (
             <button
-              className="w-fit rounded-xl border border-red-200 px-4 py-2 text-sm font-semibold text-red-700"
+              className="w-fit rounded-xl border border-neutral-300 px-4 py-2 text-sm font-semibold text-neutral-800"
               type="button"
               onClick={() => setDisputeOpen(true)}
             >

@@ -127,7 +127,7 @@ function PaletteBoard({ palette }: { palette: Palette }) {
           >
             R
           </span>
-          <span className="text-base font-extrabold tracking-tight">REVIA</span>
+          <span className="text-base font-extrabold tracking-tight">REBIA</span>
         </div>
         <nav
           aria-label={`Navegación de ${palette.name}`}
@@ -182,7 +182,7 @@ function PaletteBoard({ palette }: { palette: Palette }) {
           <div className="mt-7 grid grid-cols-3 gap-3">
             {[
               ['+1.200', 'publicaciones'],
-              ['48 h', 'para reclamar'],
+              ['48 h', 'para avisar'],
               ['0%', 'comisión vendedor'],
             ].map(([value, label]) => (
               <div
@@ -375,7 +375,7 @@ export default function PaletasPage() {
       <div className="mx-auto max-w-6xl">
         <header className="rounded-[2rem] border border-[#D6CEBD] bg-[#F8F4EA] p-6 sm:p-8">
           <p className="text-[11px] font-black uppercase tracking-[0.18em] text-[#8A6A4A]">
-            REVIA · laboratorio de paletas
+            REBIA · laboratorio de paletas
           </p>
           <h1 className="mt-3 max-w-3xl text-3xl font-black leading-tight tracking-tight sm:text-5xl">
             Cinco opciones claras para elegir con los ojos, no con la imaginación.

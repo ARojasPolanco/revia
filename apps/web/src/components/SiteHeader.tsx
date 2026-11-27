@@ -3,10 +3,13 @@
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { Bell, CircleHelp, LogOut, Mail, Package, Settings, ShoppingBag } from 'lucide-react';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import { CircleHelp, LogOut, Mail, Package, Settings, ShoppingBag } from 'lucide-react';
 import { BrandLogo } from './Brand';
+import { NotificationMenu } from './NotificationMenu';
+import { EASE_OUT } from './Motion';
 import { useAuth } from './AuthProvider';
-import { useDialog } from './DialogProvider';
+import { kycRequired } from '@/lib/kyc';
 import { SiteCategories } from './SiteCategories';
 import { SiteSearch } from './SiteSearch';
 
@@ -42,12 +45,12 @@ export function SiteHeader() {
   const pathname = usePathname();
   const router = useRouter();
   const { user, loading, logout } = useAuth();
-  const { confirm } = useDialog();
+  const reduceMotion = useReducedMotion();
   const [accountOpen, setAccountOpen] = useState(false);
   const accountRef = useRef<HTMLDivElement>(null);
   const isStaff = Boolean(user && ['admin', 'moderator', 'support', 'finance'].includes(user.role));
   const isSeller = Boolean(
-    user && !isStaff && (user.sellerVerified || user.kycStatus === 'approved')
+    user && !isStaff && (!kycRequired || user.sellerVerified || user.kycStatus === 'approved')
   );
   const staffLinks = user
     ? staffMenuLinks
@@ -90,21 +93,8 @@ export function SiteHeader() {
 
   async function handleLogout() {
     setAccountOpen(false);
-
-    const confirmed = await confirm({
-      title: 'Cerrar sesión',
-      message: 'Vas a salir de tu cuenta en este dispositivo.',
-      icon: <LogOut className="h-5 w-5" strokeWidth={1.75} />,
-      confirmLabel: 'Cerrar sesión',
-      tone: 'danger',
-    });
-
-    if (!confirmed) {
-      return;
-    }
-
     await logout();
-    router.push('/');
+    router.push('/ingresar?logout=1');
   }
 
   return (
@@ -193,14 +183,7 @@ export function SiteHeader() {
               >
                 <Mail className="h-5 w-5" strokeWidth={1.75} />
               </Link>
-              <Link
-                aria-label="Notificaciones"
-                className="rounded-xl border border-neutral-200 p-1.5 text-neutral-600 hover:bg-neutral-50 hover:text-neutral-900 sm:p-2"
-                href="/notificaciones"
-                title="Notificaciones"
-              >
-                <Bell className="h-5 w-5" strokeWidth={1.75} />
-              </Link>
+              <NotificationMenu />
             </>
           ) : null}
 
@@ -218,48 +201,54 @@ export function SiteHeader() {
                 <Settings className="h-4 w-4" strokeWidth={1.75} />
               </button>
 
-              {accountOpen ? (
-                <div
-                  className="absolute right-0 top-full z-50 mt-2 w-72 max-w-[calc(100vw-2rem)] rounded-2xl border border-neutral-200 bg-white p-2 shadow-xl"
-                  role="menu"
-                >
-                  <div className="rounded-xl bg-neutral-50 px-3 py-2">
-                    <p className="truncate text-sm font-bold text-neutral-900">{user.fullName}</p>
-                  </div>
+              <AnimatePresence>
+                {accountOpen ? (
+                  <motion.div
+                    animate={{ opacity: 1, y: 0, scale: 1 }}
+                    className="absolute right-0 top-full z-50 mt-2 w-72 max-w-[calc(100vw-2rem)] origin-top-right rounded-2xl border border-neutral-200 bg-white p-2 shadow-xl"
+                    exit={reduceMotion ? { opacity: 0 } : { opacity: 0, y: -6, scale: 0.98 }}
+                    initial={reduceMotion ? false : { opacity: 0, y: -6, scale: 0.98 }}
+                    role="menu"
+                    transition={{ duration: reduceMotion ? 0 : 0.16, ease: EASE_OUT }}
+                  >
+                    <div className="rounded-xl bg-neutral-50 px-3 py-2">
+                      <p className="truncate text-sm font-bold text-neutral-900">{user.fullName}</p>
+                    </div>
 
-                  <div className="mt-2 grid max-h-[55vh] grid-cols-2 gap-0.5 overflow-y-auto">
-                    <Link
-                      className="flex min-h-9 items-center rounded-lg px-2.5 text-sm font-semibold text-neutral-700 hover:bg-neutral-50"
-                      href="/configuracion"
-                      role="menuitem"
-                      onClick={() => setAccountOpen(false)}
-                    >
-                      Mi cuenta
-                    </Link>
-                    {menuLinks.map((item) => (
+                    <div className="mt-2 grid max-h-[55vh] grid-cols-2 gap-0.5 overflow-y-auto">
                       <Link
                         className="flex min-h-9 items-center rounded-lg px-2.5 text-sm font-semibold text-neutral-700 hover:bg-neutral-50"
-                        href={item.href}
-                        key={item.href}
+                        href="/configuracion"
                         role="menuitem"
                         onClick={() => setAccountOpen(false)}
                       >
-                        {item.label}
+                        Mi cuenta
                       </Link>
-                    ))}
-                  </div>
+                      {menuLinks.map((item) => (
+                        <Link
+                          className="flex min-h-9 items-center rounded-lg px-2.5 text-sm font-semibold text-neutral-700 hover:bg-neutral-50"
+                          href={item.href}
+                          key={item.href}
+                          role="menuitem"
+                          onClick={() => setAccountOpen(false)}
+                        >
+                          {item.label}
+                        </Link>
+                      ))}
+                    </div>
 
-                  <button
-                    className="mt-2 flex min-h-10 w-full items-center gap-2 rounded-xl border-t border-neutral-100 px-2.5 text-left text-sm font-semibold text-red-700 hover:bg-red-50"
-                    role="menuitem"
-                    type="button"
-                    onClick={() => void handleLogout()}
-                  >
-                    <LogOut className="h-4 w-4" strokeWidth={1.75} />
-                    Cerrar sesión
-                  </button>
-                </div>
-              ) : null}
+                    <button
+                      className="mt-2 flex min-h-10 w-full items-center gap-2 rounded-xl border-t border-neutral-100 px-2.5 text-left text-sm font-semibold text-red-700 hover:bg-red-50"
+                      role="menuitem"
+                      type="button"
+                      onClick={() => void handleLogout()}
+                    >
+                      <LogOut className="h-4 w-4" strokeWidth={1.75} />
+                      Cerrar sesión
+                    </button>
+                  </motion.div>
+                ) : null}
+              </AnimatePresence>
             </div>
           ) : null}
         </div>

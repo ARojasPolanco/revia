@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import { Stagger, StaggerItem } from '@/components/Motion';
 import { OrderCard } from '@/components/OrderCard';
 import { PageHeader } from '@/components/PageHeader';
 import { ProtectedRoute } from '@/components/ProtectedRoute';
@@ -29,7 +30,7 @@ function SalesContent() {
 
   return (
     <main className="mx-auto flex min-h-screen w-full max-w-4xl flex-col gap-6 px-5 py-12">
-      <PageHeader description="Gestioná entregas, códigos y payouts." title="Mis ventas" />
+      <PageHeader description="Gestioná entregas, códigos y cobros." title="Mis ventas" />
 
       {loading ? <p className="text-sm text-neutral-500">Cargando ventas.</p> : null}
 
@@ -45,11 +46,13 @@ function SalesContent() {
         </p>
       ) : null}
 
-      <div className="flex flex-col gap-3">
+      <Stagger className="flex flex-col gap-3">
         {orders.map((order) => (
-          <OrderCard key={order.id} order={order} href={`/ventas/${order.id}`} />
+          <StaggerItem key={order.id}>
+            <OrderCard order={order} href={`/ventas/${order.id}`} />
+          </StaggerItem>
         ))}
-      </div>
+      </Stagger>
     </main>
   );
 }

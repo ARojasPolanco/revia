@@ -1,5 +1,5 @@
 export const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000/api/v1';
-export const REVIA_UNAUTHORIZED_EVENT = 'revia:unauthorized';
+export const REBIA_UNAUTHORIZED_EVENT = 'rebia:unauthorized';
 
 export class ApiError extends Error {
   readonly status: number;
@@ -36,7 +36,7 @@ export async function apiFetch<T>(path: string, init: RequestInit = {}): Promise
 
   if (!response.ok) {
     if (response.status === 401 && !path.startsWith('/auth/') && typeof window !== 'undefined') {
-      window.dispatchEvent(new Event(REVIA_UNAUTHORIZED_EVENT));
+      window.dispatchEvent(new Event(REBIA_UNAUTHORIZED_EVENT));
     }
 
     throw new ApiError(payload.message ?? 'Error de red', response.status);

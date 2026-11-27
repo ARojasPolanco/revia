@@ -4,6 +4,7 @@ import { Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import type { FormEvent } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { ListingCard } from '@/components/ListingCard';
+import { Stagger, StaggerItem } from '@/components/Motion';
 import { PageHeader } from '@/components/PageHeader';
 import { ApiError, apiFetch } from '@/lib/api';
 import { CONDITION_OPTIONS, type Category, type Listing } from '@/lib/listings';
@@ -241,11 +242,13 @@ function ListingsContent() {
         </p>
       ) : null}
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <Stagger className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {listings.map((listing) => (
-          <ListingCard key={listing.id} listing={listing} />
+          <StaggerItem key={listing.id}>
+            <ListingCard listing={listing} />
+          </StaggerItem>
         ))}
-      </div>
+      </Stagger>
     </main>
   );
 }

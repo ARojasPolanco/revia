@@ -10,15 +10,6 @@ import { getAdminUser, type AdminUserDetail } from '@/lib/admin';
 import { formatArs } from '@/lib/listings';
 import { formatDateTime, orderStatusLabel } from '@/lib/orders';
 
-const kycLabels: Record<string, string> = {
-  not_started: 'Sin iniciar',
-  pending: 'Pendiente',
-  approved: 'Aprobada',
-  rejected: 'Rechazada',
-  manual_review: 'Revisión manual',
-  expired: 'Vencida',
-};
-
 function AdminUserDetailPage() {
   const params = useParams<{ id: string }>();
   const { user } = useAuth();
@@ -105,10 +96,10 @@ function AdminUserDetailPage() {
         </div>
         <div className="rounded-2xl border border-neutral-200 bg-white p-4">
           <p className="text-[11px] font-semibold uppercase tracking-wide text-neutral-400">
-            Verificación
+            Email
           </p>
           <p className="mt-1 text-lg font-black text-neutral-900">
-            {kycLabels[detail.kycStatus] ?? detail.kycStatus}
+            {detail.emailVerified ? 'Verificado' : 'Sin verificar'}
           </p>
         </div>
         <div className="rounded-2xl border border-neutral-200 bg-white p-4">
@@ -152,15 +143,6 @@ function AdminUserDetailPage() {
               <dd className="mt-1 text-xl font-black text-neutral-900">{detail.stats.payouts}</dd>
             </div>
           </dl>
-          {detail.kyc ? (
-            <div className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
-              <p className="font-bold">Última verificación</p>
-              <p className="mt-1">
-                {detail.kyc.status} · {formatDateTime(detail.kyc.updatedAt)}
-              </p>
-              {detail.kyc.reason ? <p className="mt-1">Motivo: {detail.kyc.reason}</p> : null}
-            </div>
-          ) : null}
         </div>
 
         <div className="rounded-2xl border border-neutral-200 bg-white p-4 shadow-sm">

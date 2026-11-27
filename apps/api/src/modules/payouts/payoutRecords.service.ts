@@ -2,6 +2,7 @@ import { Op } from 'sequelize';
 import type { Includeable, Transaction, WhereOptions } from 'sequelize';
 import { PAYOUT_BLOCK_REASON_LABELS, type PayoutBlockReason } from '@revia/shared';
 import { sequelize } from '../../config/database.js';
+import { envs } from '../../config/envs.js';
 import { logger } from '../../config/logger.js';
 import { getTaloPayment } from '../../config/talo.js';
 import { AppError } from '../../errors/appError.js';
@@ -192,7 +193,7 @@ function toPayoutView(payout: Payout, revealAccount = false): PayoutView {
     createdAt: payout.createdAt,
     order: {
       id: payout.orderId,
-      title: related.order?.listingTitleSnapshot ?? 'Venta de REVIA',
+      title: related.order?.listingTitleSnapshot ?? 'Venta de REBIA',
       completedAt: related.order?.completedAt ?? null,
     },
     seller: related.seller ? toPublicUser(related.seller) : null,
@@ -252,7 +253,7 @@ function resolveBlockReason(
     return 'seller_unavailable';
   }
 
-  if (seller.kycStatus !== 'approved') {
+  if (envs.KYC_REQUIRED && seller.kycStatus !== 'approved') {
     return 'kyc_not_approved';
   }
 
@@ -794,7 +795,7 @@ export async function getPayoutReceipt(userId: string, payoutId: string): Promis
   }).format(payout.amountArs);
 
   return [
-    'REVIA - Comprobante de payout',
+    'REBIA - Comprobante de payout',
     '',
     `Operación: ${payout.operationId ?? '-'}`,
     `Vendedor: ${related.seller?.fullName ?? '-'}`,
@@ -803,7 +804,7 @@ export async function getPayoutReceipt(userId: string, payoutId: string): Promis
     `Fecha de pago: ${paidAt}`,
     `Payout: ${payout.id}`,
     '',
-    'Este comprobante fue generado por REVIA.',
+    'Este comprobante fue generado por REBIA.',
   ].join('\n');
 }
 

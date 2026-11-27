@@ -24,7 +24,8 @@ export interface ConversationView {
 export interface MessageView {
   id: string;
   conversationId: string;
-  senderId: string;
+  senderId: string | null;
+  isSystem: boolean;
   body: string;
   flaggedContact: boolean;
   flaggedReasons: string[];
@@ -32,13 +33,14 @@ export interface MessageView {
 }
 
 export const CONTACT_WARNING =
-  'Por tu seguridad, evitá compartir teléfonos, emails, redes o datos de pago. La coordinación y la protección de REVIA se pierden fuera de la plataforma.';
+  'Por tu seguridad, evitá compartir teléfonos, emails, redes o datos de pago. La coordinación y la protección de REBIA se pierden fuera de la plataforma.';
 
 function toMessageView(message: Message): MessageView {
   return {
     id: message.id,
     conversationId: message.conversationId,
     senderId: message.senderId,
+    isSystem: message.isSystem,
     body: message.body,
     flaggedContact: message.flaggedContact,
     flaggedReasons: message.flaggedReasons,
@@ -85,7 +87,7 @@ async function getConversationView(
   const unreadCount = await Message.count({
     where: {
       conversationId: conversation.id,
-      senderId: { [Op.ne]: userId },
+      [Op.or]: [{ senderId: { [Op.ne]: userId } }, { senderId: null }],
       ...(lastReadAt ? { createdAt: { [Op.gt]: lastReadAt } } : {}),
     },
   });
@@ -126,6 +128,44 @@ export async function createConversation(
   });
 
   return getConversationView(conversation, userId);
+}
+
+export async function ensureConversationForParticipants(
+  listingId: string,
+  buyerId: string,
+  sellerId: string
+): Promise<Conversation> {
+  const [conversation] = await Conversation.findOrCreate({
+    where: { listingId, buyerId, sellerId },
+  });
+
+  return conversation;
+}
+
+export async function createSystemMessage(
+  conversation: Conversation,
+  body: string
+): Promise<Message> {
+  const existing = await Message.findOne({
+    where: { conversationId: conversation.id, isSystem: true, body },
+  });
+
+  if (existing) {
+    return existing;
+  }
+
+  const message = await Message.create({
+    conversationId: conversation.id,
+    senderId: null,
+    isSystem: true,
+    body,
+    flaggedContact: false,
+    flaggedReasons: [],
+  });
+
+  await conversation.update({ lastMessageAt: new Date() });
+
+  return message;
 }
 
 export async function getConversation(

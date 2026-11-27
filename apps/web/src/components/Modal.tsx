@@ -62,7 +62,7 @@ export function Modal({
                     : 'sr-only'
                 }
               >
-                {description ?? 'Diálogo de REVIA'}
+                {description ?? 'Diálogo de REBIA'}
               </Dialog.Description>
             </div>
 

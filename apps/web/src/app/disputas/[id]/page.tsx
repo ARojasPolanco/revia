@@ -755,7 +755,7 @@ function DisputeDetailContent() {
                     }`}
                     key={item.id}
                   >
-                    <p className="font-bold">{fromStaff ? 'Soporte de REVIA' : 'Vos'}</p>
+                    <p className="font-bold">{fromStaff ? 'Soporte de REBIA' : 'Vos'}</p>
                     <p className="mt-1 whitespace-pre-line">{item.body}</p>
                     <p className="mt-1 text-[10px] opacity-60">{formatDateTime(item.createdAt)}</p>
                   </div>

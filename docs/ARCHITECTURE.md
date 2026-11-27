@@ -1,8 +1,8 @@
-# REVIA — Arquitectura
+# REBIA — Arquitectura
 
 ## 1. Vista general
 
-REVIA es un monorepo TypeScript con dos aplicaciones desplegables y un paquete compartido:
+REBIA es un monorepo TypeScript con dos aplicaciones desplegables y un paquete compartido:
 
 ```
 ┌──────────────────────────┐        ┌──────────────────────────┐
@@ -26,8 +26,8 @@ Servicios externos:
 | Servicio          | Uso                                                                 | Visible al usuario                        |
 | ----------------- | ------------------------------------------------------------------- | ----------------------------------------- |
 | **Talo**          | Cobro por transferencia, CVU/alias por orden, webhooks, reembolsos. | No. La UI dice "Pago por transferencia".  |
-| **Didit**         | Verificación de identidad (ID + liveness + face match).             | No. La UI dice "Verificación de REVIA".   |
-| **Resend**        | Emails transaccionales.                                             | Sí como email de REVIA.                   |
+| **Didit**         | Verificación de identidad (ID + liveness + face match).             | No. La UI dice "Verificación de REBIA".   |
+| **Resend**        | Emails transaccionales.                                             | Sí como email de REBIA.                   |
 | **Cloudflare R2** | Fotos de publicaciones.                                             | No se expone el bucket; se sirve por CDN. |
 | **Neon**          | PostgreSQL gestionado.                                              | No.                                       |
 | **Render**        | API persistente y cron jobs.                                        | No.                                       |
@@ -108,7 +108,7 @@ REVIA-fullstack/
 | Validación    | Zod en cada módulo + schemas compartidos                                 |
 | Auth          | JWT (1 día) + bcrypt (12 rounds) + verificación por email + Google OAuth |
 | Email         | Resend                                                                   |
-| CAPTCHA       | hCaptcha (opcional en desarrollo/test)                                   |
+| CAPTCHA       | Sin CAPTCHA en el MVP (rate limit + email verificado)                    |
 | Fotos         | Multer + sharp + Cloudflare R2                                           |
 | Pagos         | Talo (transferencia bancaria)                                            |
 | KYC           | Didit                                                                    |
@@ -152,7 +152,7 @@ Reglas:
 ## 5. Flujo de custodia y payout
 
 ```
-Pago confirmado → fondos en cuenta Talo de REVIA
+Pago confirmado → fondos en cuenta Talo de REBIA
         │
         ▼
 Orden delivered (código validado o confirmación del comprador)
@@ -166,7 +166,7 @@ Ventana de 48 h
 payout_pending → Finanzas transfiere (48–72 h hábiles) → paid_out
 ```
 
-- REVIA es la única que decide cuándo sale el dinero.
+- REBIA es la única que decide cuándo sale el dinero.
 - El payout se registra con `payout_account_id`, monto, fecha, comprobante y quién lo ejecutó.
 - Si hay disputa, reembolso pendiente o KYC/datos inválidos, el payout no se ejecuta.
 
@@ -195,7 +195,7 @@ Vendedor → POST /kyc/session → Didit crea sesión
 
 **Almacenamiento (implementado):** con las cinco variables `R2_*` cargadas, `config/r2.ts` sube los assets a Cloudflare R2 con `@aws-sdk/client-s3` y devuelve la URL pública (`R2_PUBLIC_URL`). Claves: `listings/{listing_id}/{photo_id}.webp` (+ `-thumb`), `avatars/{user_id}-{timestamp}.webp` y `disputes/{dispute_id}/{uuid}.webp`. Los objetos se marcan `Cache-Control: public, max-age=31536000, immutable`. En `NODE_ENV=test`, o si falta alguna variable, se usa el disco local (`apps/api/uploads/…`) servido desde `/uploads`; en producción con R2 sin configurar la API emite un warning al arrancar porque el disco de Render es efímero.
 
-**URL pública:** `R2_PUBLIC_URL` apunta al subdominio `r2.dev` durante el desarrollo. Para producción se reemplaza por el dominio propio/CDN (ej. `https://cdn.revia.com.ar`) sin cambios de código; solo se actualiza la variable y se reconstruyen las URLs nuevas, ya que las guardadas en DB conservan el host anterior.
+**URL pública:** `R2_PUBLIC_URL` apunta al subdominio `r2.dev` durante el desarrollo. Para producción se reemplaza por el dominio propio/CDN (ej. `https://cdn.marketdesign.shop`) sin cambios de código; solo se actualiza la variable y se reconstruyen las URLs nuevas, ya que las guardadas en DB conservan el host anterior.
 
 ## 8. Tiempo real y notificaciones
 
@@ -283,9 +283,9 @@ Reglas:
 - bcrypt 12 rounds, JWT 1 día, payload `{ id, role }`.
 - JWT en cookie `httpOnly` (`revia_at`), `Secure` en producción y `SameSite=None` para cross-site; cookie no sensible `revia_session=1` como hint. CORS con `credentials` y validación de `Origin` en mutaciones.
 - Google OAuth 2.0 server-side.
-- Verificación de email obligatoria para comprar/vender; KYC para vender.
+- Verificación de email obligatoria para comprar/vender; KYC desactivado hoy por `KYC_REQUIRED=false`.
 - Rate limiting por IP, credencial y usuario.
-- hCaptcha en registro (bypass en test/desarrollo sin secret).
+- Sin CAPTCHA en el MVP: registro con rate limit por IP y verificación de email obligatoria antes de operar.
 - CORS con whitelist del dominio web.
 - Helmet + CSP estricta; sin `dangerouslySetInnerHTML`.
 - Filtro de contacto en chat (advierte y marca, no bloquea).
@@ -330,14 +330,14 @@ Reglas:
 | Polling de chat genera carga.                                                | Intervalos de 3–5 s, paginación y límites; migrar a SSE/WebSocket si crece.      |
 | Avatares en disco efímero.                                                   | Solo para desarrollo; producción con R2/Cloudinary y assets persistentes.        |
 | Reembolsos después del payout.                                               | Congelar payout con disputa; recuperación manual y escalamiento.                 |
-| Didit free limitado a 500/mes.                                               | Monitoreo de cuota; RENAPER pago o revisión manual como fallback.                |
+| Didit cobra por verificación en producción.                                  | Presupuesto por alta de vendedor; Sandbox gratis; revisión manual como fallback. |
 
 ## 15. Reutilización de Market Design y Duo LAS
 
 Se reutilizan patrones y módulos, adaptados a TypeScript:
 
 - **Market Design:** monorepo, Express+Sequelize, capas, Zod, errores, soft delete, R2, Resend, rate limits, admin de config, Husky/commitlint, frontend-first con mocks.
-- **Duo LAS:** auth JWT+bcrypt+emails, verificación de email, reset, hCaptcha, PWA, `web-push`/VAPID, service worker, notificaciones persistidas, interceptor 401 sin loops, deploy Render+Vercel+Neon, estructura de `docs/`, seeds idempotentes.
+- **Duo LAS:** auth JWT+bcrypt+emails, verificación de email, reset, PWA, `web-push`/VAPID, service worker, notificaciones persistidas, interceptor 401 sin loops, deploy Render+Vercel+Neon, estructura de `docs/`, seeds idempotentes.
 - **No se copian** reglas de negocio ajenas (ni Riot, ni comisiones de Market Design). Solo infraestructura y convenciones.
 
 ## 16. Fase 6 implementada (2026-11-10)
@@ -382,7 +382,7 @@ Se reutilizan patrones y módulos, adaptados a TypeScript:
 
 - Migración `012_config_audit`: `config` (clave, valor JSONB, `updated_by`) y `audit_logs` (actor, acción, entidad, resumen, datos, IP, user agent).
 - `config` usa `CONFIG_KEYS`/`DEFAULT_CONFIG` como whitelist y fallback; Tasa, midpoint, ofertas, reclamos, disputas, cupones y reseñas leen valores efectivos.
-- Módulo `admin` con métricas, usuarios/KYC, pedidos/reembolsos, avisos masivos y auditoría; los routers existentes de moderación, finanzas, disputas y reseñas registran auditoría.
+- Módulo `admin` con métricas, usuarios, pedidos, avisos masivos y auditoría. Los reembolsos se crean únicamente al resolver una disputa; los routers de moderación, finanzas, disputas y reseñas registran auditoría.
 - Frontend con shell admin propio: dashboard, usuarios, verificaciones, pedidos, configuración, avisos y auditoría; el chrome público se oculta en `/admin`.
 - Tests: **94 API + 18 web**; build/lint y migración `012` down/up.
 

@@ -12,10 +12,10 @@ self.addEventListener('push', (event) => {
   try {
     data = event.data ? event.data.json() : {};
   } catch {
-    data = { title: 'REVIA', body: 'Tenés una novedad.' };
+    data = { title: 'REBIA', body: 'Tenés una novedad.' };
   }
 
-  const title = data.title || 'REVIA';
+  const title = data.title || 'REBIA';
   const options = {
     body: data.body || '',
     icon: '/icons/icon-192.png',

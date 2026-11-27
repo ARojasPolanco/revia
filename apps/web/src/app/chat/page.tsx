@@ -23,7 +23,7 @@ function ChatListContent() {
 
   return (
     <main className="mx-auto flex min-h-screen w-full max-w-2xl flex-col gap-6 px-5 py-12">
-      <PageHeader description="Coordiná la entrega dentro de REVIA." title="Chat" />
+      <PageHeader description="Coordiná la entrega dentro de REBIA." title="Chat" />
 
       {loading ? <p className="text-sm text-neutral-500">Cargando chats…</p> : null}
 

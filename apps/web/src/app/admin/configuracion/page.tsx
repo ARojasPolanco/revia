@@ -7,7 +7,7 @@ import { ApiError } from '@/lib/api';
 import { getAdminConfig, type AdminConfigRow } from '@/lib/admin';
 
 const labels: Record<string, string> = {
-  tasa_percent: 'Tasa de REVIA (%)',
+  tasa_percent: 'Tasa de REBIA (%)',
   tasa_fixed_ars: 'Tasa fija (ARS)',
   midpoint_fee_ars: 'Tarifa punto medio (ARS)',
   offer_max_discount_percent: 'Descuento máximo en ofertas (%)',

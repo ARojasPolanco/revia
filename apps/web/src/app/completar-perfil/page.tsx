@@ -44,7 +44,7 @@ function OnboardingForm() {
       <main className="mx-auto flex min-h-screen w-full max-w-md flex-col justify-center gap-5 px-5 py-12">
         <section className="rounded-2xl border border-neutral-200 bg-white p-6 shadow-sm">
           <h1 className="text-xl font-black tracking-tight text-neutral-900">Perfil completo</h1>
-          <p className="mt-2 text-sm text-neutral-600">Ya podés usar REVIA.</p>
+          <p className="mt-2 text-sm text-neutral-600">Ya podés usar REBIA.</p>
           <Link className="mt-5 block text-sm font-semibold text-teal-700" href="/">
             Ir al inicio
           </Link>
@@ -82,7 +82,29 @@ function OnboardingForm() {
               onChange={(event) => setAcceptTerms(event.target.checked)}
               required
             />
-            <span>Confirmo que soy mayor de 18 años y acepto los términos y la privacidad.</span>
+            <span>
+              Confirmo que soy mayor de 18 años y acepto los{' '}
+              <Link
+                className="font-semibold text-teal-700 underline underline-offset-2"
+                href="/terminos"
+                onClick={(event) => event.stopPropagation()}
+                rel="noreferrer"
+                target="_blank"
+              >
+                términos
+              </Link>{' '}
+              y la{' '}
+              <Link
+                className="font-semibold text-teal-700 underline underline-offset-2"
+                href="/privacidad"
+                onClick={(event) => event.stopPropagation()}
+                rel="noreferrer"
+                target="_blank"
+              >
+                privacidad
+              </Link>
+              .
+            </span>
           </label>
 
           {error ? (
@@ -92,7 +114,7 @@ function OnboardingForm() {
           ) : null}
 
           <button
-            className="w-full rounded-xl bg-teal-700 px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-60"
+            className="w-full rounded-xl bg-[#C9933B] px-4 py-2.5 text-sm font-bold text-[#2C2110] shadow-sm transition-colors hover:bg-[#D6A44A] disabled:cursor-not-allowed disabled:opacity-60"
             type="submit"
             disabled={loading}
           >

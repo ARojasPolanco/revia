@@ -32,7 +32,6 @@ export const registerSchema = z
     fullName: z.string().trim().min(2).max(80),
     birthDate: z.string().date(),
     acceptTerms: z.literal(true),
-    hcaptchaToken: z.string().optional(),
     next: z.string().max(2048).optional(),
   })
   .strict();

@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useAuth } from '@/components/AuthProvider';
 import { ProtectedRoute } from '@/components/ProtectedRoute';
 import { ApiError, apiFetch } from '@/lib/api';
+import { kycRequired } from '@/lib/kyc';
 
 interface KycVerificationStatus {
   status: string;
@@ -24,7 +25,7 @@ const LABELS: Record<string, string> = {
 };
 
 const DESCRIPTIONS: Record<string, string> = {
-  not_started: 'Verificá tu identidad para publicar y cobrar en REVIA.',
+  not_started: 'Verificá tu identidad para publicar y cobrar en REBIA.',
   pending: 'Estamos esperando que completes la verificación o que el proveedor responda.',
   approved: 'Tu identidad está verificada. Ya podés publicar y cobrar.',
   rejected: 'No pudimos validar tu identidad. Podés reintentar o escribir a soporte.',
@@ -110,6 +111,27 @@ function VerificationContent() {
   const status = verification?.status ?? user?.kycStatus ?? 'not_started';
   const approved = status === 'approved';
 
+  if (!kycRequired) {
+    return (
+      <main className="mx-auto flex min-h-screen w-full max-w-md flex-col justify-center gap-5 px-5 py-12">
+        <section className="rounded-2xl border border-neutral-200 bg-white p-6 shadow-sm">
+          <h1 className="text-2xl font-black tracking-tight text-neutral-900">
+            Verificación no requerida
+          </h1>
+          <p className="mt-2 text-sm leading-relaxed text-neutral-600">
+            Por ahora podés publicar y cobrar sin completar una verificación de identidad.
+          </p>
+          <Link
+            className="mt-5 inline-flex min-h-11 items-center rounded-xl bg-[#C9933B] px-4 text-sm font-bold text-[#2C2110]"
+            href="/publicar"
+          >
+            Publicar un artículo
+          </Link>
+        </section>
+      </main>
+    );
+  }
+
   if (loading) {
     return (
       <main className="mx-auto flex min-h-screen w-full max-w-md items-center justify-center px-5">
@@ -122,7 +144,7 @@ function VerificationContent() {
     <main className="mx-auto flex min-h-screen w-full max-w-md flex-col justify-center gap-5 px-5 py-12">
       <section className="rounded-2xl border border-neutral-200 bg-white p-6 shadow-sm">
         <h1 className="text-2xl font-black tracking-tight text-neutral-900">
-          Verificación de REVIA
+          Verificación de REBIA
         </h1>
         <p className="mt-2 text-sm leading-relaxed text-neutral-600">
           {DESCRIPTIONS[status] ?? DESCRIPTIONS.not_started}

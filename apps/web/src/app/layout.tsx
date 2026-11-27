@@ -16,12 +16,12 @@ const sans = Plus_Jakarta_Sans({
 
 export const metadata: Metadata = {
   title: {
-    default: 'REVIA — Marketplace de segunda mano en Bahía Blanca',
-    template: '%s · REVIA',
+    default: 'REBIA — Marketplace de segunda mano en Bahía Blanca',
+    template: '%s · REBIA',
   },
   description:
-    'Comprá y vendé artículos de segunda mano entre particulares en Bahía Blanca, con pago protegido y Tasa de REVIA.',
-  applicationName: 'REVIA',
+    'Comprá y vendé artículos de segunda mano entre particulares en Bahía Blanca, con pago protegido y Tasa de REBIA.',
+  applicationName: 'REBIA',
   manifest: '/manifest.webmanifest',
   icons: {
     icon: [
@@ -33,7 +33,7 @@ export const metadata: Metadata = {
   },
   appleWebApp: {
     capable: true,
-    title: 'REVIA',
+    title: 'REBIA',
     statusBarStyle: 'default',
   },
 };

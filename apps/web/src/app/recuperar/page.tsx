@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import Link from 'next/link';
+import { PasswordInput } from '@/components/PasswordInput';
 import { ApiError, apiFetch } from '@/lib/api';
 
 const inputClass =
@@ -86,15 +87,15 @@ export default function RecoverPage() {
           <form className="mt-5 flex flex-col gap-4" onSubmit={resetPassword}>
             <label className="flex flex-col">
               <span className={labelClass}>Contraseña nueva</span>
-              <input
-                className={inputClass}
-                type="password"
-                value={password}
-                onChange={(event) => setPassword(event.target.value)}
-                required
-                minLength={10}
-                maxLength={128}
+              <PasswordInput
                 autoComplete="new-password"
+                className={inputClass}
+                label="Contraseña nueva"
+                maxLength={128}
+                minLength={10}
+                onChange={setPassword}
+                required
+                value={password}
               />
             </label>
 

@@ -31,6 +31,7 @@ services:
       TEST_DB_URI: postgres://revia:revia@postgres:5432/revia_test
       APP_URL: http://localhost:3000
       API_URL: http://localhost:4000
+      KYC_REQUIRED: false
       JWT_SECRET: dev-secret-change-me
       CORS_ORIGINS: http://localhost:3000
     ports:

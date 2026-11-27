@@ -233,10 +233,13 @@ export const googleCallback = catchAsync(async (req: Request, res: Response) => 
     });
 
     setAuthCookies(res, result.token);
+    const isStaff = ['admin', 'moderator', 'support', 'finance'].includes(result.user.role);
+    const destination = next === '/' && isStaff ? '/admin' : next;
+
     res.redirect(
       result.user.onboardingCompleted
-        ? `${envs.APP_URL}${next}`
-        : `${envs.APP_URL}/completar-perfil?next=${encodeURIComponent(next)}`
+        ? `${envs.APP_URL}${destination}`
+        : `${envs.APP_URL}/completar-perfil?next=${encodeURIComponent(destination)}`
     );
   } catch (error) {
     logger.error('Falló el login con Google', {

@@ -6,7 +6,7 @@ import { runOrderJobs } from './jobs/orderJobs.js';
 import { runTaloReconciliation } from './jobs/reconciliationJob.js';
 
 const server = app.listen(envs.PORT, () => {
-  logger.info(`REVIA API escuchando en ${envs.API_URL}`, {
+  logger.info(`REBIA API escuchando en ${envs.API_URL}`, {
     environment: envs.NODE_ENV,
     port: envs.PORT,
   });
@@ -34,7 +34,7 @@ const reconciliationInitial = setTimeout(
 reconciliationInitial.unref();
 
 async function shutdown(signal: string): Promise<void> {
-  logger.info(`Cerrando REVIA API por ${signal}`);
+  logger.info(`Cerrando REBIA API por ${signal}`);
   clearInterval(jobsInterval);
   clearInterval(reconciliationInterval);
   clearTimeout(reconciliationInitial);

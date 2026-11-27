@@ -15,7 +15,7 @@ export function PlaceholderPage({ title, eyebrow, description, sections = [] }: 
           Volver al inicio
         </Link>
         <span className="rounded-full bg-teal-50 px-3 py-1 text-xs font-semibold text-teal-800">
-          REVIA
+          REBIA
         </span>
       </header>
 

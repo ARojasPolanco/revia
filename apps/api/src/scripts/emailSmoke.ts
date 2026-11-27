@@ -35,7 +35,7 @@ async function run(): Promise<void> {
 
   const verification = await sendVerificationEmail({
     to,
-    name: 'Prueba REVIA',
+    name: 'Prueba REBIA',
     token: 'token-de-prueba',
   });
 
@@ -46,7 +46,7 @@ async function run(): Promise<void> {
 
   const reset = await sendPasswordResetEmail({
     to,
-    name: 'Prueba REVIA',
+    name: 'Prueba REBIA',
     token: 'token-de-prueba',
   });
 
@@ -57,7 +57,7 @@ async function run(): Promise<void> {
 
   const dispute = await mailService.sendDisputeResolvedEmail({
     to,
-    name: 'Prueba REVIA',
+    name: 'Prueba REBIA',
     title: 'Disputa resuelta',
     body: 'El comprador recibió el reembolso total. El caso quedó cerrado.',
     orderTitle: 'Campera negra',

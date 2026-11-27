@@ -27,7 +27,7 @@ function DisputesContent() {
 
   return (
     <main className="mx-auto flex min-h-screen w-full max-w-3xl flex-col gap-6 px-5 py-12">
-      <PageHeader description="Seguí los reclamos de tus compras y ventas." title="Mis disputas" />
+      <PageHeader description="Seguí el estado de tus disputas." title="Mis disputas" />
 
       {loading ? <p className="text-sm text-neutral-500">Cargando disputas.</p> : null}
 

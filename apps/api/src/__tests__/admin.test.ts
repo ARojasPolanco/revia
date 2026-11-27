@@ -9,7 +9,6 @@ import { Listing } from '../modules/listings/listing.model.js';
 import { Notification } from '../modules/notifications/notification.model.js';
 import { Order } from '../modules/orders/order.model.js';
 import { Payment } from '../modules/payments/payment.model.js';
-import { Refund } from '../modules/payments/refund.model.js';
 import { User } from '../modules/users/user.model.js';
 import { seedCategories } from '../seeders/categories.js';
 
@@ -235,7 +234,7 @@ describe('panel admin', () => {
     expect(attempt.status).toBe(404);
   });
 
-  it('lista pedidos y permite reembolso total a finanzas', async () => {
+  it('lista pedidos y no permite reembolsos directos sin disputa', async () => {
     const finance = await createUserWithRole('finance-orders@revia.test', 'finance');
     await registerVerifyAndLogin('buyer-admin@revia.test', 'Comprador Admin');
     await registerVerifyAndLogin('seller-admin@revia.test', 'Vendedor Admin');
@@ -249,13 +248,10 @@ describe('panel admin', () => {
       .post(`/api/v1/admin/orders/${order.id}/refund`)
       .send({ reason: 'Reembolso de prueba' });
 
-    expect(refund.status).toBe(200);
-    expect(refund.body.refundType).toBe('FULL');
-    expect(refund.body.amountArs).toBe(order.totalAmountArs);
+    expect(refund.status).toBe(404);
 
     const reloaded = await Order.findByPk(order.id);
-    expect(reloaded?.status).toBe('refunded');
-    expect(await Refund.count({ where: { orderId: order.id } })).toBe(1);
+    expect(reloaded?.status).toBe('delivered');
   });
 
   it('envía avisos masivos y registra auditoría', async () => {

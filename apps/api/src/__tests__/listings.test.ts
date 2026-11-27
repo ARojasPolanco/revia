@@ -153,7 +153,7 @@ describe('publicaciones', () => {
     const response = await request(app).get('/api/v1/categories');
 
     expect(response.status).toBe(200);
-    expect(response.body.categories).toHaveLength(8);
+    expect(response.body.categories).toHaveLength(9);
 
     const moda = response.body.categories.find(
       (category: { slug: string }) => category.slug === 'moda'
@@ -165,6 +165,26 @@ describe('publicaciones', () => {
     expect(mujer.attributes.some((attribute: { key: string }) => attribute.key === 'size')).toBe(
       true
     );
+
+    const electronica = response.body.categories.find(
+      (category: { slug: string }) => category.slug === 'electronica'
+    );
+    expect(
+      electronica.children.some(
+        (category: { slug: string }) => category.slug === 'electronica-linea-blanca'
+      )
+    ).toBe(false);
+
+    const lineaBlanca = response.body.categories.find(
+      (category: { slug: string }) => category.slug === 'linea-blanca'
+    );
+    expect(lineaBlanca.name).toBe('Electrodomésticos');
+    expect(lineaBlanca.children).toHaveLength(6);
+    expect(
+      lineaBlanca.children.some(
+        (category: { slug: string }) => category.slug === 'linea-blanca-heladeras'
+      )
+    ).toBe(true);
   });
 
   it('crea borrador, sube 3 fotos, envía a revisión y se aprueba', async () => {

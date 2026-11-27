@@ -5,6 +5,7 @@ import Link from 'next/link';
 import type { ListingDeletionReason } from '@revia/shared';
 import { DeleteListingModal } from '@/components/DeleteListingModal';
 import { useDialog } from '@/components/DialogProvider';
+import { Stagger, StaggerItem } from '@/components/Motion';
 import { ActionLink, PageHeader } from '@/components/PageHeader';
 import { ProtectedRoute } from '@/components/ProtectedRoute';
 import { ApiError, apiFetch } from '@/lib/api';
@@ -119,134 +120,133 @@ function MyListingsContent() {
         </p>
       ) : null}
 
-      <div className="flex flex-col gap-4">
+      <Stagger className="flex flex-col gap-4">
         {listings.map((listing) => {
           const cover = listingCover(listing);
           const busy = busyId === listing.id;
 
           return (
-            <article
-              className="flex flex-col gap-4 rounded-2xl border border-neutral-200 bg-white p-4 shadow-sm sm:flex-row"
-              key={listing.id}
-            >
-              {cover ? (
-                <img
-                  src={cover}
-                  alt={listing.title}
-                  className="h-32 w-full rounded-xl object-cover sm:w-40"
-                />
-              ) : (
-                <div className="flex h-32 w-full items-center justify-center rounded-xl bg-neutral-100 text-sm text-neutral-400 sm:w-40">
-                  Sin foto
-                </div>
-              )}
+            <StaggerItem key={listing.id}>
+              <article className="flex flex-col gap-4 rounded-2xl border border-neutral-200 bg-white p-4 shadow-sm sm:flex-row">
+                {cover ? (
+                  <img
+                    src={cover}
+                    alt={listing.title}
+                    className="h-32 w-full rounded-xl object-cover sm:w-40"
+                  />
+                ) : (
+                  <div className="flex h-32 w-full items-center justify-center rounded-xl bg-neutral-100 text-sm text-neutral-400 sm:w-40">
+                    Sin foto
+                  </div>
+                )}
 
-              <div className="flex flex-1 flex-col gap-2">
-                <div className="flex flex-wrap items-center gap-2">
-                  <h2 className="text-lg font-bold text-neutral-900">{listing.title}</h2>
-                  <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-xs font-semibold text-neutral-600">
-                    {STATUS_LABELS[listing.status] ?? listing.status}
-                  </span>
-                </div>
+                <div className="flex flex-1 flex-col gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h2 className="text-lg font-bold text-neutral-900">{listing.title}</h2>
+                    <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-xs font-semibold text-neutral-600">
+                      {STATUS_LABELS[listing.status] ?? listing.status}
+                    </span>
+                  </div>
 
-                <p className="text-sm font-semibold text-neutral-800">
-                  {formatArs(listing.priceArs)}
-                </p>
-                <p className="text-xs text-neutral-500">
-                  {listing.photos.length} fotos · {listing.location}
-                </p>
-
-                {listing.rejectionReason ? (
-                  <p className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">
-                    Motivo del rechazo: {listing.rejectionReason}
+                  <p className="text-sm font-semibold text-neutral-800">
+                    {formatArs(listing.priceArs)}
                   </p>
-                ) : null}
+                  <p className="text-xs text-neutral-500">
+                    {listing.photos.length} fotos · {listing.location}
+                  </p>
 
-                <div className="mt-auto flex flex-wrap gap-2 pt-2">
-                  <Link
-                    className="rounded-lg border border-neutral-300 px-3 py-1.5 text-xs font-semibold text-neutral-800"
-                    href={`/mis-publicaciones/${listing.id}`}
-                  >
-                    Editar
-                  </Link>
-                  {['draft', 'rejected'].includes(listing.status) ? (
-                    <button
-                      className="rounded-lg bg-teal-700 px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-60"
-                      type="button"
-                      onClick={() =>
-                        runAction(listing.id, () =>
-                          apiFetch(`/listings/${listing.id}/submit`, { method: 'POST' })
-                        )
-                      }
-                      disabled={busy}
-                    >
-                      Enviar a revisión
-                    </button>
+                  {listing.rejectionReason ? (
+                    <p className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">
+                      Motivo del rechazo: {listing.rejectionReason}
+                    </p>
                   ) : null}
-                  {listing.status === 'active' ? (
-                    <>
-                      <Link
-                        className="rounded-lg border border-neutral-300 px-3 py-1.5 text-xs font-semibold text-neutral-800"
-                        href={`/publicaciones/${listing.id}`}
+
+                  <div className="mt-auto flex flex-wrap gap-2 pt-2">
+                    <Link
+                      className="rounded-lg border border-neutral-300 px-3 py-1.5 text-xs font-semibold text-neutral-800"
+                      href={`/mis-publicaciones/${listing.id}`}
+                    >
+                      Editar
+                    </Link>
+                    {['draft', 'rejected'].includes(listing.status) ? (
+                      <button
+                        className="rounded-lg bg-teal-700 px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-60"
+                        type="button"
+                        onClick={() =>
+                          runAction(listing.id, () =>
+                            apiFetch(`/listings/${listing.id}/submit`, { method: 'POST' })
+                          )
+                        }
+                        disabled={busy}
                       >
-                        Ver pública
-                      </Link>
+                        Enviar a revisión
+                      </button>
+                    ) : null}
+                    {listing.status === 'active' ? (
+                      <>
+                        <Link
+                          className="rounded-lg border border-neutral-300 px-3 py-1.5 text-xs font-semibold text-neutral-800"
+                          href={`/publicaciones/${listing.id}`}
+                        >
+                          Ver pública
+                        </Link>
+                        <button
+                          className="rounded-lg border border-neutral-300 px-3 py-1.5 text-xs font-semibold text-neutral-800 disabled:opacity-60"
+                          type="button"
+                          onClick={() =>
+                            runAction(listing.id, () =>
+                              apiFetch(`/listings/${listing.id}/pause`, { method: 'POST' })
+                            )
+                          }
+                          disabled={busy}
+                        >
+                          Pausar
+                        </button>
+                      </>
+                    ) : null}
+                    {listing.status === 'paused' ? (
                       <button
                         className="rounded-lg border border-neutral-300 px-3 py-1.5 text-xs font-semibold text-neutral-800 disabled:opacity-60"
                         type="button"
                         onClick={() =>
                           runAction(listing.id, () =>
-                            apiFetch(`/listings/${listing.id}/pause`, { method: 'POST' })
+                            apiFetch(`/listings/${listing.id}/resume`, { method: 'POST' })
                           )
                         }
                         disabled={busy}
                       >
-                        Pausar
+                        Reanudar
                       </button>
-                    </>
-                  ) : null}
-                  {listing.status === 'paused' ? (
-                    <button
-                      className="rounded-lg border border-neutral-300 px-3 py-1.5 text-xs font-semibold text-neutral-800 disabled:opacity-60"
-                      type="button"
-                      onClick={() =>
-                        runAction(listing.id, () =>
-                          apiFetch(`/listings/${listing.id}/resume`, { method: 'POST' })
-                        )
-                      }
-                      disabled={busy}
-                    >
-                      Reanudar
-                    </button>
-                  ) : null}
-                  {listing.status === 'sold' ? (
-                    <button
-                      className="rounded-lg border border-neutral-300 px-3 py-1.5 text-xs font-semibold text-neutral-800 disabled:opacity-60"
-                      type="button"
-                      onClick={() => void archiveListing(listing.id)}
-                      disabled={busy}
-                    >
-                      Archivar
-                    </button>
-                  ) : (
-                    <button
-                      className="rounded-lg border border-red-200 px-3 py-1.5 text-xs font-semibold text-red-700 disabled:opacity-60"
-                      type="button"
-                      onClick={() => {
-                        setDeleteError(null);
-                        setDeleting(listing);
-                      }}
-                      disabled={busy}
-                    >
-                      Eliminar
-                    </button>
-                  )}{' '}
+                    ) : null}
+                    {listing.status === 'sold' ? (
+                      <button
+                        className="rounded-lg border border-neutral-300 px-3 py-1.5 text-xs font-semibold text-neutral-800 disabled:opacity-60"
+                        type="button"
+                        onClick={() => void archiveListing(listing.id)}
+                        disabled={busy}
+                      >
+                        Archivar
+                      </button>
+                    ) : (
+                      <button
+                        className="rounded-lg border border-red-200 px-3 py-1.5 text-xs font-semibold text-red-700 disabled:opacity-60"
+                        type="button"
+                        onClick={() => {
+                          setDeleteError(null);
+                          setDeleting(listing);
+                        }}
+                        disabled={busy}
+                      >
+                        Eliminar
+                      </button>
+                    )}{' '}
+                  </div>
                 </div>
-              </div>
-            </article>
+              </article>
+            </StaggerItem>
           );
         })}
-      </div>
+      </Stagger>
       <DeleteListingModal
         busy={deleteBusy}
         error={deleteError}

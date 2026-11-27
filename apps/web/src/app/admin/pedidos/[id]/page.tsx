@@ -5,26 +5,19 @@ import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { ProtectedRoute } from '@/components/ProtectedRoute';
 import { useAuth } from '@/components/AuthProvider';
-import { useDialog } from '@/components/DialogProvider';
 import { ApiError } from '@/lib/api';
-import { getAdminOrder, refundAdminOrder, type AdminOrderDetail } from '@/lib/admin';
+import { getAdminOrder, type AdminOrderDetail } from '@/lib/admin';
 import { formatArs } from '@/lib/listings';
 import { formatDateTime, orderEventLabel, orderStatusLabel } from '@/lib/orders';
 
 function AdminOrderDetailPage() {
   const params = useParams<{ id: string }>();
   const { user } = useAuth();
-  const { confirm } = useDialog();
   const [order, setOrder] = useState<AdminOrderDetail | null>(null);
   const [loading, setLoading] = useState(true);
-  const [busy, setBusy] = useState(false);
-  const [amount, setAmount] = useState('');
-  const [reason, setReason] = useState('');
-  const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const canView = user ? ['admin', 'support', 'finance'].includes(user.role) : false;
-  const canRefund = user ? ['admin', 'finance'].includes(user.role) : false;
   const id = params?.id;
 
   async function load() {
@@ -38,7 +31,6 @@ function AdminOrderDetailPage() {
     try {
       const result = await getAdminOrder(id);
       setOrder(result.order);
-      setAmount(String(result.order.totalAmountArs));
     } catch (caught) {
       setError(caught instanceof ApiError ? caught.message : 'No pudimos cargar el pedido.');
     } finally {
@@ -50,53 +42,6 @@ function AdminOrderDetailPage() {
     void load();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [canView, id]);
-
-  async function refund() {
-    if (!order) {
-      return;
-    }
-
-    const parsedAmount = Number(amount);
-
-    if (!Number.isInteger(parsedAmount) || parsedAmount <= 0) {
-      setError('Ingresá un monto válido.');
-      return;
-    }
-
-    if (reason.trim().length < 5) {
-      setError('Indicá un motivo de al menos 5 caracteres.');
-      return;
-    }
-
-    const accepted = await confirm({
-      title: 'Iniciar reembolso',
-      message: `¿Reembolsar ${formatArs(parsedAmount)} de la orden "${order.listingTitle}"?`,
-      confirmLabel: 'Reembolsar',
-      tone: 'danger',
-    });
-
-    if (!accepted) {
-      return;
-    }
-
-    setBusy(true);
-    setError(null);
-    setMessage(null);
-
-    try {
-      const result = await refundAdminOrder(order.id, {
-        amountArs: parsedAmount === order.totalAmountArs ? undefined : parsedAmount,
-        reason: reason.trim(),
-      });
-      setMessage(`${result.message} ${formatArs(result.amountArs)} · ${result.refundType}`);
-      setReason('');
-      await load();
-    } catch (caught) {
-      setError(caught instanceof ApiError ? caught.message : 'No pudimos iniciar el reembolso.');
-    } finally {
-      setBusy(false);
-    }
-  }
 
   if (!canView) {
     return (
@@ -149,11 +94,6 @@ function AdminOrderDetailPage() {
         </span>
       </div>
 
-      {message ? (
-        <p className="rounded-xl border border-teal-200 bg-teal-50 px-3 py-2 text-xs text-teal-800">
-          {message}
-        </p>
-      ) : null}
       {error ? (
         <p className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">
           {error}
@@ -168,7 +108,7 @@ function AdminOrderDetailPage() {
           </p>
         </div>
         <div className="rounded-2xl border border-neutral-200 bg-white p-4">
-          <p className="text-[11px] uppercase tracking-wide text-neutral-400">Tasa REVIA</p>
+          <p className="text-[11px] uppercase tracking-wide text-neutral-400">Tasa REBIA</p>
           <p className="mt-1 text-xl font-black text-neutral-900">
             {formatArs(order.tasaAmountArs)}
           </p>
@@ -241,34 +181,9 @@ function AdminOrderDetailPage() {
             </div>
           )}
 
-          {canRefund ? (
-            <div className="mt-4 flex flex-col gap-2 border-t border-neutral-100 pt-4">
-              <h3 className="text-xs font-bold uppercase tracking-wide text-neutral-400">
-                Reembolso manual
-              </h3>
-              <input
-                className="rounded-xl border border-neutral-300 px-3 py-2 text-sm"
-                inputMode="numeric"
-                placeholder="Monto ARS"
-                value={amount}
-                onChange={(event) => setAmount(event.target.value)}
-              />
-              <textarea
-                className="min-h-20 rounded-xl border border-neutral-300 px-3 py-2 text-sm"
-                placeholder="Motivo del reembolso"
-                value={reason}
-                onChange={(event) => setReason(event.target.value)}
-              />
-              <button
-                className="rounded-xl border border-red-200 px-3 py-2 text-sm font-semibold text-red-700 hover:bg-red-50 disabled:opacity-50"
-                disabled={busy}
-                type="button"
-                onClick={() => void refund()}
-              >
-                {busy ? 'Procesando.' : 'Iniciar reembolso'}
-              </button>
-            </div>
-          ) : null}
+          <p className="mt-3 text-[11px] leading-relaxed text-neutral-500">
+            Los reembolsos se gestionan desde la disputa correspondiente.
+          </p>
         </div>
       </section>
 

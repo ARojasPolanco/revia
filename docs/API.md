@@ -1,9 +1,9 @@
-# REVIA — API v1
+# REBIA — API v1
 
 ## 1. Convenciones
 
 - Base URL local: `http://localhost:4000/api/v1`.
-- Producción: `https://api.revia.com.ar/api/v1` (a confirmar dominio).
+- Producción: `https://api.marketdesign.shop/api/v1` (a confirmar dominio).
 - Formato: JSON UTF-8.
 - Autenticación: cookie `httpOnly` `revia_at` (en producción cross-site: `SameSite=None; Secure`). Bearer opcional solo para tests/herramientas.
 - CORS con credenciales y verificación de `Origin` en mutaciones.
@@ -20,20 +20,20 @@ Roles: `user`, `moderator`, `support`, `finance`, `admin`. Se indica el mínimo 
 
 ## 2. Autenticación
 
-| Método | Ruta                        | Auth    | Descripción                                                                        |
-| ------ | --------------------------- | ------- | ---------------------------------------------------------------------------------- |
-| POST   | `/auth/register`            | público | Email, password, nombre, fecha de nacimiento, aceptación 18+ y términos, hCaptcha. |
-| POST   | `/auth/login`               | público | Email + password. Setea cookie `httpOnly` y devuelve usuario.                      |
-| GET    | `/auth/google`              | público | Inicia OAuth 2.0 con Google.                                                       |
-| GET    | `/auth/google/callback`     | público | Callback de Google; crea/vincula cuenta y redirige a la web.                       |
-| POST   | `/auth/verify-email`        | público | Token de verificación (24 h, un uso).                                              |
-| POST   | `/auth/resend-verification` | usuario | Reenvía email de verificación.                                                     |
-| POST   | `/auth/forgot-password`     | público | Respuesta genérica; token de 1 h.                                                  |
-| POST   | `/auth/reset-password`      | público | Token + nueva password.                                                            |
-| POST   | `/auth/complete-onboarding` | usuario | Fecha de nacimiento + términos para cuentas creadas con Google.                    |
-| GET    | `/auth/me`                  | usuario | Usuario autenticado con rol, KYC y estado de onboarding.                           |
-| PATCH  | `/auth/me`                  | usuario | Nombre, bio, ubicación, foto de perfil.                                            |
-| POST   | `/auth/logout`              | público | Limpia las cookies de sesión.                                                      |
+| Método | Ruta                        | Auth    | Descripción                                                              |
+| ------ | --------------------------- | ------- | ------------------------------------------------------------------------ |
+| POST   | `/auth/register`            | público | Email, password, nombre, fecha de nacimiento, aceptación 18+ y términos. |
+| POST   | `/auth/login`               | público | Email + password. Setea cookie `httpOnly` y devuelve usuario.            |
+| GET    | `/auth/google`              | público | Inicia OAuth 2.0 con Google.                                             |
+| GET    | `/auth/google/callback`     | público | Callback de Google; crea/vincula cuenta y redirige a la web.             |
+| POST   | `/auth/verify-email`        | público | Token de verificación (24 h, un uso).                                    |
+| POST   | `/auth/resend-verification` | usuario | Reenvía email de verificación.                                           |
+| POST   | `/auth/forgot-password`     | público | Respuesta genérica; token de 1 h.                                        |
+| POST   | `/auth/reset-password`      | público | Token + nueva password.                                                  |
+| POST   | `/auth/complete-onboarding` | usuario | Fecha de nacimiento + términos para cuentas creadas con Google.          |
+| GET    | `/auth/me`                  | usuario | Usuario autenticado con rol, KYC y estado de onboarding.                 |
+| PATCH  | `/auth/me`                  | usuario | Nombre, bio, ubicación, foto de perfil.                                  |
+| POST   | `/auth/logout`              | público | Limpia las cookies de sesión.                                            |
 
 Reglas:
 
@@ -74,7 +74,7 @@ Reglas:
 Reglas:
 
 - KYC es obligatorio para publicar y cobrar.
-- La respuesta pública nunca menciona al proveedor; la UI dice "Verificación de REVIA".
+- La respuesta pública nunca menciona al proveedor; la UI dice "Verificación de REBIA".
 - Sin `DIDIT_WORKFLOW_ID` en desarrollo, `POST /kyc/session` entra en modo mock y se puede aprobar con `/kyc/dev/verify`.
 - Los estados del proveedor se mapean a `approved`, `rejected`, `manual_review`, `pending` o `expired`.
 
@@ -151,6 +151,7 @@ Reglas:
 | GET    | `/me/purchases`                    | comprador                | Historial de compras.                           |
 | GET    | `/me/sales`                        | vendedor                 | Historial de ventas.                            |
 | GET    | `/me/orders/:id`                   | comprador/vendedor       | Detalle con desglose, pago, código y timeline.  |
+| POST   | `/me/orders/:id/chat`              | comprador/vendedor       | Abre o reutiliza el chat de la orden.           |
 | POST   | `/me/orders/:id/payment`           | comprador                | Crea/reutiliza el pago por transferencia.       |
 | POST   | `/me/orders/:id/validate-delivery` | vendedor                 | Valida código de 6 dígitos y marca `delivered`. |
 | POST   | `/me/orders/:id/confirm-receipt`   | comprador                | Confirma recepción y completa la orden.         |
@@ -207,7 +208,7 @@ Reglas:
 - El vendedor valida el código con `POST /me/orders/:id/validate-delivery`.
 - El comprador puede confirmar la recepción antes de las 48 h con `POST /me/orders/:id/confirm-receipt`; la orden pasa directo a `completed`.
 - El webhook de Talo responde `200` rápido, consulta el pago canónico por API y procesa de forma idempotente con `payment_events.event_key`.
-- `SUCCESS` deja la orden `paid`, marca la publicación `sold` y emite el código.
+- `SUCCESS` deja la orden `paid`, marca la publicación `sold`, emite el código y crea/reutiliza el chat de la orden con un mensaje de sistema de REBIA para coordinar la entrega. El mensaje no menciona el código ni los plazos: esa información se muestra solo en la vista de cada parte.
 - `OVERPAID`/`UNDERPAID` dejan la orden `payment_review` para revisión manual.
 - `EXPIRED` deja la orden `expired` y libera la publicación.
 
@@ -217,13 +218,13 @@ Estados: `pending_payment`, `payment_review`, `paid`, `handover_pending`, `deliv
 
 ### Vendedor
 
-| Método | Ruta                      | Auth         | Descripción                                             |
-| ------ | ------------------------- | ------------ | ------------------------------------------------------- |
-| GET    | `/me/payout-account`      | usuario      | Datos enmascarados (últimos 4 o alias parcial).         |
-| PUT    | `/me/payout-account`      | vendedor KYC | CBU/CVU (22 dígitos) o alias + titular; se cifra en DB. |
-| GET    | `/me/payouts`             | vendedor     | Historial de payouts con orden, estado y bloqueo.       |
-| GET    | `/me/payouts/summary`     | vendedor     | Pendiente, en proceso, pagado y próxima SLA.            |
-| GET    | `/me/payouts/:id/receipt` | vendedor     | Comprobante descargable si el payout está pagado.       |
+| Método | Ruta                      | Auth         | Descripción                                               |
+| ------ | ------------------------- | ------------ | --------------------------------------------------------- |
+| GET    | `/me/payout-account`      | usuario      | Datos enmascarados (últimos 4 o alias parcial).           |
+| PUT    | `/me/payout-account`      | vendedor KYC | CBU/CVU (22 dígitos) o alias + titular; se cifra en DB.   |
+| GET    | `/me/payouts`             | vendedor     | Historial de payouts con orden, estado y bloqueo.         |
+| GET    | `/me/payouts/summary`     | vendedor     | Pendiente, en proceso, pagado y fecha límite más próxima. |
+| GET    | `/me/payouts/:id/receipt` | vendedor     | Comprobante descargable si el payout está pagado.         |
 
 ### Finanzas
 
@@ -231,7 +232,7 @@ Estados: `pending_payment`, `payment_review`, `paid`, `handover_pending`, `deliv
 | ------ | -------------------------------- | ------------- | ------------------------------------------------ |
 | GET    | `/admin/payouts?status=`         | finance/admin | Cola de payouts.                                 |
 | GET    | `/admin/payouts/summary`         | finance/admin | Totales, bloqueados y fuera de SLA.              |
-| GET    | `/admin/payouts/earnings`        | finance/admin | Tasas de REVIA reconocidas y últimas comisiones. |
+| GET    | `/admin/payouts/earnings`        | finance/admin | Tasas de REBIA reconocidas y últimas comisiones. |
 | POST   | `/admin/payouts/:id/processing`  | finance/admin | Pasa a `processing` si no está bloqueado.        |
 | POST   | `/admin/payouts/:id/mark-paid`   | finance/admin | Marca `paid` + `operationId` y comprobante.      |
 | POST   | `/admin/payouts/:id/mark-failed` | finance/admin | Marca `failed` + motivo.                         |
@@ -267,7 +268,7 @@ Reglas:
 - La cuenta de cobro se devuelve enmascarada; nunca se expone el CBU/CVU/alias completo.
 - Cada acción de finanzas deja un `payout_event` con actor y datos.
 - El comprobante se genera como archivo de texto cuando el payout está pagado.
-- SLA: 48-72 horas hábiles desde `completed`.
+- Plazo máximo de transferencia: 72 horas hábiles desde `completed` (configurable).
 
 ## 10. Disputas, reembolsos y cupones
 
@@ -336,6 +337,7 @@ Reglas:
 Reglas:
 
 - Se emiten al resolver una disputa con `refund_coupon`.
+- Los reembolsos de dinero solo se crean al resolver una disputa (`refund_money`); no existe un endpoint de reembolso directo fuera de disputa.
 - Cubren el valor del artículo, sin Tasa ni punto medio.
 - Vencen a los 90 días, un solo uso.
 - No se combinan con ofertas.
@@ -383,6 +385,8 @@ Mensaje:
 
 La respuesta incluye `message.flaggedContact`, `message.flaggedReasons` y `warning` cuando se detectan teléfonos, emails, redes o datos de pago. **No se bloquea el envío**: se advierte y se marca para revisión.
 
+Los mensajes de sistema (`isSystem: true`, `senderId: null`) los envía REBIA. Al confirmarse el pago de una orden se crea o reutiliza su conversación y se agrega un mensaje neutral para coordinar la entrega, sin mencionar el código ni los plazos de reclamo. Ese mensaje cuenta como no leído hasta que cada parte abre el chat. La explicación del código (privado, de un solo uso, se muestra en persona) queda en la vista del comprador y la ventana de 48 h se explica solo al vendedor.
+
 ## 13. Notificaciones y push
 
 | Método | Ruta                      | Auth    | Descripción                              |
@@ -397,39 +401,38 @@ La respuesta incluye `message.flaggedContact`, `message.flaggedReasons` y `warni
 
 ## 14. Admin
 
-| Método | Ruta                                     | Rol                     | Descripción                                                 |
-| ------ | ---------------------------------------- | ----------------------- | ----------------------------------------------------------- |
-| GET    | `/admin/metrics`                         | admin                   | KPIs y serie de 14 días.                                    |
-| GET    | `/admin/users`                           | admin                   | Búsqueda por `q`, `role`, `status`, `kycStatus`.            |
-| GET    | `/admin/users/:id`                       | admin                   | Detalle, KYC y actividad.                                   |
-| PATCH  | `/admin/users/:id`                       | admin                   | `isSuspended`, `role`, `reason`. No permite auto-cambio.    |
-| GET    | `/admin/kyc?status=manual_review`        | admin, support          | Cola de verificaciones.                                     |
-| POST   | `/admin/kyc/:userId/review`              | admin, support          | `approved` o `rejected` con motivo.                         |
-| GET    | `/admin/payments?tab=ready`              | admin, support, finance | Bandeja operativa derivada: estados, severidad y acciones.  |
-| GET    | `/admin/payments/:orderId`               | admin, support, finance | Detalle único con timeline, disputa, reembolsos y permisos. |
-| POST   | `/admin/payments/:orderId/start`         | admin, finance          | Inicia el pago (pasa a “Pago en proceso”).                  |
-| POST   | `/admin/payments/:orderId/confirm`       | admin, finance          | Confirma transferencia con `operationId`.                   |
-| POST   | `/admin/payments/:orderId/retry`         | admin, finance          | Reintenta un pago fallido con `reason`.                     |
-| POST   | `/admin/payments/:orderId/notify-seller` | admin, finance          | Avisa al vendedor qué dato falta para cobrar.               |
-| GET    | `/admin/orders`                          | admin, support, finance | Órdenes con `q`, `status`, paginación.                      |
-| GET    | `/admin/orders/:id`                      | admin, support, finance | Detalle, pago, payout, reembolsos e historial.              |
-| POST   | `/admin/orders/:id/refund`               | admin, finance          | Reembolso total o parcial con `amountArs` y `reason`.       |
-| GET    | `/admin/listings?status=pending`         | admin, moderator        | Cola de moderación.                                         |
-| GET    | `/admin/listings/deleted`                | admin, moderator        | Auditoría paginada de eliminadas, motivos y valor perdido.  |
-| POST   | `/admin/listings/:id/approve`            | admin, moderator        | Aprueba (`pending` → `active`).                             |
-| POST   | `/admin/listings/:id/reject`             | admin, moderator        | Rechaza con motivo (`reason` 5–500).                        |
-| GET    | `/admin/reports?status=open`             | admin, moderator        | Denuncias de publicaciones.                                 |
-| POST   | `/admin/reports/:id/resolve`             | admin, moderator        | `resolved` o `dismissed`.                                   |
-| GET    | `/admin/payouts`                         | admin, finance          | Cola.                                                       |
-| POST   | `/admin/payouts/:id/mark-paid`           | admin, finance          | Transferencia realizada.                                    |
-| GET    | `/admin/disputes`                        | admin, support          | Bandeja.                                                    |
-| GET    | `/admin/disputes/:id`                    | admin, support          | Perfiles, evidencia y dos hilos privados.                   |
-| POST   | `/admin/disputes/:id/private-messages`   | admin, support          | Mensaje privado al comprador o vendedor.                    |
-| POST   | `/admin/disputes/:id/resolve`            | admin, support          | Resolución.                                                 |
-| GET    | `/admin/reviews/reports`                 | admin, support          | Denuncias de reseñas.                                       |
-| POST   | `/admin/reviews/reports/:id/resolve`     | admin, support          | Resolución.                                                 |
-| POST   | `/admin/notifications/broadcast`         | admin                   | Aviso masivo (`all`, `buyers`, `sellers`, `role`).          |
-| GET    | `/admin/audit-logs`                      | admin                   | Auditoría con `q`, `action`, `entityType`, `actorId`.       |
+| Método | Ruta                                     | Rol                     | Descripción                                                                                 |
+| ------ | ---------------------------------------- | ----------------------- | ------------------------------------------------------------------------------------------- |
+| GET    | `/admin/metrics`                         | admin                   | KPIs y serie de 14 días.                                                                    |
+| GET    | `/admin/users`                           | admin                   | Búsqueda por `q`, `role`, `status`, `kycStatus`.                                            |
+| GET    | `/admin/users/:id`                       | admin                   | Detalle, KYC y actividad.                                                                   |
+| PATCH  | `/admin/users/:id`                       | admin                   | `isSuspended`, `role`, `reason`. No permite auto-cambio.                                    |
+| GET    | `/admin/kyc?status=manual_review`        | admin, support          | Cola de verificaciones.                                                                     |
+| POST   | `/admin/kyc/:userId/review`              | admin, support          | `approved` o `rejected` con motivo.                                                         |
+| GET    | `/admin/payments?tab=ready`              | admin, support, finance | Bandeja operativa: `ready`, `processing`, `waiting`, `attention`, `no_pay`, `paid` o `all`. |
+| GET    | `/admin/payments/:orderId`               | admin, support, finance | Detalle único con timeline, disputa, reembolsos y permisos.                                 |
+| POST   | `/admin/payments/:orderId/start`         | admin, finance          | Inicia el pago (pasa a “Pago en proceso”).                                                  |
+| POST   | `/admin/payments/:orderId/confirm`       | admin, finance          | Confirma transferencia con `operationId`.                                                   |
+| POST   | `/admin/payments/:orderId/retry`         | admin, finance          | Reintenta un pago fallido con `reason`.                                                     |
+| POST   | `/admin/payments/:orderId/notify-seller` | admin, finance          | Avisa al vendedor qué dato falta para cobrar.                                               |
+| GET    | `/admin/orders`                          | admin, support, finance | Órdenes con `q`, `status`, paginación.                                                      |
+| GET    | `/admin/orders/:id`                      | admin, support, finance | Detalle, pago, payout, reembolsos e historial.                                              |
+| GET    | `/admin/listings?status=pending`         | admin, moderator        | Cola de moderación.                                                                         |
+| GET    | `/admin/listings/deleted`                | admin, moderator        | Auditoría paginada de eliminadas, motivos y valor perdido.                                  |
+| POST   | `/admin/listings/:id/approve`            | admin, moderator        | Aprueba (`pending` → `active`).                                                             |
+| POST   | `/admin/listings/:id/reject`             | admin, moderator        | Rechaza con motivo (`reason` 5–500).                                                        |
+| GET    | `/admin/reports?status=open`             | admin, moderator        | Denuncias de publicaciones.                                                                 |
+| POST   | `/admin/reports/:id/resolve`             | admin, moderator        | `resolved` o `dismissed`.                                                                   |
+| GET    | `/admin/payouts`                         | admin, finance          | Cola.                                                                                       |
+| POST   | `/admin/payouts/:id/mark-paid`           | admin, finance          | Transferencia realizada.                                                                    |
+| GET    | `/admin/disputes`                        | admin, support          | Bandeja.                                                                                    |
+| GET    | `/admin/disputes/:id`                    | admin, support          | Perfiles, evidencia y dos hilos privados.                                                   |
+| POST   | `/admin/disputes/:id/private-messages`   | admin, support          | Mensaje privado al comprador o vendedor.                                                    |
+| POST   | `/admin/disputes/:id/resolve`            | admin, support          | Resolución.                                                                                 |
+| GET    | `/admin/reviews/reports`                 | admin, support          | Denuncias de reseñas.                                                                       |
+| POST   | `/admin/reviews/reports/:id/resolve`     | admin, support          | Resolución.                                                                                 |
+| POST   | `/admin/notifications/broadcast`         | admin                   | Aviso masivo (`all`, `buyers`, `sellers`, `role`).                                          |
+| GET    | `/admin/audit-logs`                      | admin                   | Auditoría con `q`, `action`, `entityType`, `actorId`.                                       |
 
 Cada acción administrativa relevante registra un evento en `audit_logs` con actor, entidad, resumen, datos, IP y user agent. El aviso masivo persiste `notifications` y luego envía push a las suscripciones de cada destinatario.
 

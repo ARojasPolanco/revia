@@ -45,7 +45,6 @@ const FIELD_LABELS: Record<string, string> = {
   amountArs: 'monto',
   page: 'página',
   limit: 'límite',
-  hcaptchaToken: 'verificación de seguridad',
   avatar: 'foto de perfil',
 };
 

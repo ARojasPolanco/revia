@@ -29,7 +29,8 @@ import { User } from '../users/user.model.js';
 import { recordAudit } from './audit.service.js';
 import type { AdminPaymentsQuery, ConfirmPaymentInput, RetryPaymentInput } from './admin.schema.js';
 
-export type PaymentTab = 'ready' | 'processing' | 'attention' | 'no_pay' | 'paid' | 'all';
+export type PaymentTab =
+  'ready' | 'processing' | 'waiting' | 'attention' | 'no_pay' | 'paid' | 'all';
 export type PaymentSeverity = 'green' | 'yellow' | 'red' | 'blue' | 'gray';
 export type OperationalStatus =
   | 'sin_pago'
@@ -123,7 +124,6 @@ export interface PaymentPermissions {
   canConfirmPayment: boolean;
   canRetryPayment: boolean;
   canNotifySeller: boolean;
-  canRefund: boolean;
   canResolveDispute: boolean;
 }
 
@@ -173,31 +173,32 @@ export interface PaymentDetail extends PaymentListItem {
 }
 
 const operationalLabels: Record<OperationalStatus, string> = {
-  sin_pago: 'Esperando pago del comprador',
+  sin_pago: 'Esperando pago',
   pago_en_revision: 'Pago en revisión',
-  en_custodia: 'En custodia, esperando entrega',
-  ventana_reclamo: 'Entregado, ventana de reclamo',
-  preparando_pago: 'Preparando pago',
-  listo_para_pagar: 'Listo para pagar',
-  pago_en_proceso: 'Pago en proceso',
-  requiere_accion: 'Falta algo para pagar',
-  pago_fallido: 'Pago fallido',
-  no_pagar: 'No pagar',
-  pagado: 'Pagado al vendedor',
-  reembolsado: 'Reembolsado al comprador',
-  cerrado: 'Cancelado o vencido',
+  en_custodia: 'Esperando entrega',
+  ventana_reclamo: 'Esperando fin de reclamo',
+  preparando_pago: 'Preparando transferencia',
+  listo_para_pagar: 'Pagar ahora',
+  pago_en_proceso: 'Por confirmar',
+  requiere_accion: 'Falta un dato',
+  pago_fallido: 'Transferencia fallida',
+  no_pagar: 'No transferir',
+  pagado: 'Transferido',
+  reembolsado: 'Reembolsado',
+  cerrado: 'Cerrado',
 };
 
 const explanationByStatus: Record<OperationalStatus, string> = {
-  sin_pago: 'El comprador todavía no pagó. No hay nada que transferir.',
-  pago_en_revision: 'El pago del comprador está en revisión. Esperá la conciliación.',
-  en_custodia: 'El comprador ya pagó. El dinero está en custodia hasta la entrega.',
-  ventana_reclamo: 'El producto fue entregado. La ventana de reclamo de 48 h todavía está abierta.',
-  preparando_pago: 'La ventana de 48 h ya terminó. El pago se está preparando.',
-  listo_para_pagar: 'La ventana de 48 h ya terminó. Podés transferirle al vendedor.',
-  pago_en_proceso: 'La transferencia ya fue iniciada. Confirmala cuando la hayas hecho.',
-  requiere_accion: 'La ventana de 48 h ya terminó, pero falta un dato del vendedor.',
-  pago_fallido: 'La transferencia falló. Revisá el motivo y reintentá.',
+  sin_pago: 'El comprador todavía no pagó. No hay nada para transferir.',
+  pago_en_revision: 'El pago del comprador está en revisión. Esperá la confirmación.',
+  en_custodia: 'El comprador ya pagó. Esperá la entrega para iniciar el plazo de 48 h.',
+  ventana_reclamo: 'El artículo fue entregado. Esperá a que terminen las 48 h de reclamo.',
+  preparando_pago: 'La venta ya está completada. Estamos preparando la transferencia.',
+  listo_para_pagar: 'La ventana de 48 h terminó y no hay reclamos. Podés transferirle al vendedor.',
+  pago_en_proceso:
+    'Ya preparaste la transferencia. Transferí el dinero y después confirmá la operación.',
+  requiere_accion: 'La venta está lista para transferir, pero falta un dato del vendedor.',
+  pago_fallido: 'La transferencia no se pudo completar. Revisá el motivo y reintentá.',
   no_pagar: 'No transfieras: hay una disputa o un reembolso en curso.',
   pagado: 'La transferencia al vendedor ya fue realizada.',
   reembolsado: 'El dinero fue devuelto al comprador.',
@@ -373,11 +374,12 @@ function tabFor(status: OperationalStatus): Exclude<PaymentTab, 'all'> {
     case 'listo_para_pagar':
       return 'ready';
     case 'pago_en_proceso':
-    case 'preparando_pago':
       return 'processing';
+    case 'preparando_pago':
+    case 'pago_en_revision':
+      return 'waiting';
     case 'requiere_accion':
     case 'pago_fallido':
-    case 'pago_en_revision':
       return 'attention';
     case 'no_pagar':
       return 'no_pay';
@@ -386,7 +388,7 @@ function tabFor(status: OperationalStatus): Exclude<PaymentTab, 'all'> {
     case 'cerrado':
       return 'paid';
     default:
-      return 'processing';
+      return 'waiting';
   }
 }
 
@@ -667,6 +669,7 @@ export async function listOperationalPayments(
   const counts: Record<PaymentTab, number> = {
     ready: 0,
     processing: 0,
+    waiting: 0,
     attention: 0,
     no_pay: 0,
     paid: 0,
@@ -762,7 +765,6 @@ function permissionsFor(
   const payout = order.payout ?? null;
   const dispute = order.dispute ?? null;
   const disputeActive = Boolean(dispute && ['open', 'under_review'].includes(dispute.status));
-  const refundPending = (order.refunds ?? []).some((refund) => refund.status === 'PENDING');
 
   return {
     canStartPayment: isFinance && status === 'listo_para_pagar' && payout?.status === 'pending',
@@ -774,12 +776,6 @@ function permissionsFor(
       Boolean(
         payout?.blockReason && yellowBlockReasons.has(payout.blockReason as PayoutBlockReason)
       ),
-    canRefund:
-      isFinance &&
-      Boolean(order.payment?.status === 'SUCCESS') &&
-      !disputeActive &&
-      !refundPending &&
-      !['refunded', 'cancelled', 'expired', 'paid_out', 'disputed'].includes(order.status),
     canResolveDispute: isSupport && disputeActive,
   };
 }
@@ -882,7 +878,9 @@ export async function startAdminPayment(
     userAgent: context.userAgent,
   });
 
-  return { message: 'Pago iniciado. Ahora confirmá la transferencia cuando la hayas hecho.' };
+  return {
+    message: 'Transferencia preparada. Transferí el dinero y después confirmá la operación.',
+  };
 }
 
 export async function confirmAdminPayment(
@@ -928,14 +926,14 @@ export async function retryAdminPayment(
     userAgent: context.userAgent,
   });
 
-  return { message: 'Pago reintentado. Ya quedó en proceso.' };
+  return { message: 'Transferencia reintentada. Ya quedó por confirmar.' };
 }
 
 function sellerMessageFor(reason: string): { title: string; body: string; url: string } | null {
   if (reason === 'kyc_not_approved') {
     return {
       title: 'Falta tu verificación',
-      body: 'Para cobrar esta venta necesitás completar la Verificación de REVIA.',
+      body: 'Para cobrar esta venta necesitás completar la Verificación de REBIA.',
       url: '/verificacion',
     };
   }

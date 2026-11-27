@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import type { FormEvent } from 'react';
+import { useDialog } from '@/components/DialogProvider';
 import { ApiError, apiFetch } from '@/lib/api';
 
 interface Props {
@@ -13,6 +14,15 @@ export function DeliveryCodeForm({ orderId, onValidated }: Props) {
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const { alert } = useDialog();
+
+  async function showHelp() {
+    await alert({
+      title: 'Cómo funciona la entrega',
+      message:
+        'El código es del comprador, es de un solo uso y te lo muestra en persona cuando recibe el artículo. No te lo va a enviar por chat ni por foto.\n\nCuando lo validás, la entrega queda registrada y corren 48 horas antes de liberar tu cobro. Después la venta se completa y se habilita la transferencia.',
+    });
+  }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -35,11 +45,20 @@ export function DeliveryCodeForm({ orderId, onValidated }: Props) {
 
   return (
     <section className="flex flex-col gap-3 rounded-2xl border border-neutral-200 bg-white p-5 shadow-sm">
-      <div>
-        <h2 className="text-sm font-bold text-neutral-900">Validar entrega</h2>
-        <p className="mt-1 text-xs text-neutral-500">
-          Pedile al comprador el código de 6 dígitos cuando entregues el artículo.
-        </p>
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <div>
+          <h2 className="text-sm font-bold text-neutral-900">Validar entrega</h2>
+          <p className="mt-1 text-xs text-neutral-500">
+            Pedile el código al comprador cuando le entregues el artículo en persona.
+          </p>
+        </div>
+        <button
+          className="text-xs font-semibold text-teal-700 underline underline-offset-2"
+          type="button"
+          onClick={() => void showHelp()}
+        >
+          Cómo funciona
+        </button>
       </div>
 
       <form className="flex flex-col gap-2 sm:flex-row" onSubmit={submit}>

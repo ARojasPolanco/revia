@@ -33,6 +33,7 @@ export const meOrdersRouter = Router();
 meOrdersRouter.get('/purchases', protect, controller.listPurchases);
 meOrdersRouter.get('/sales', protect, controller.listSales);
 meOrdersRouter.get('/orders/:id', protect, controller.getOrder);
+meOrdersRouter.post('/orders/:id/chat', protect, requireVerifiedEmail, controller.openChat);
 
 meOrdersRouter.post('/orders/:id/payment', protect, requireVerifiedEmail, controller.payOrder);
 

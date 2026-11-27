@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { ListingCard } from '@/components/ListingCard';
+import { Stagger, StaggerItem } from '@/components/Motion';
 import { ActionLink, PageHeader } from '@/components/PageHeader';
 import { ProtectedRoute } from '@/components/ProtectedRoute';
 import { ApiError, apiFetch } from '@/lib/api';
@@ -49,11 +50,13 @@ function FavoritesContent() {
         </p>
       ) : null}
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <Stagger className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {listings.map((listing) => (
-          <ListingCard key={listing.id} listing={listing} />
+          <StaggerItem key={listing.id}>
+            <ListingCard listing={listing} />
+          </StaggerItem>
         ))}
-      </div>
+      </Stagger>
     </main>
   );
 }

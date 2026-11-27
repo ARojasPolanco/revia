@@ -39,14 +39,12 @@ const demoUsers: DemoUser[] = [
   {
     email: 'vendedor@revia.test',
     fullName: 'Vendedor Demo',
-    kycStatus: 'approved',
     sellerVerifiedAt: new Date(),
   },
   {
     email: 'admin@revia.test',
     fullName: 'Admin Demo',
     role: 'admin',
-    kycStatus: 'approved',
   },
 ];
 

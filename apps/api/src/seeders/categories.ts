@@ -2,6 +2,7 @@ import { logger } from '../config/logger.js';
 import { sequelize } from '../config/database.js';
 import { Category } from '../modules/categories/category.model.js';
 import { CategoryAttribute } from '../modules/categories/categoryAttribute.model.js';
+import { Listing } from '../modules/listings/listing.model.js';
 
 type AttributeType = 'text' | 'number' | 'select' | 'boolean';
 
@@ -48,6 +49,14 @@ const electronicsAttributes: AttributeSeed[] = [
   { key: 'brand', label: 'Marca', type: 'text', required: true },
   { key: 'model', label: 'Modelo', type: 'text' },
   { key: 'warranty', label: 'Tiene garantía', type: 'boolean' },
+  { key: 'accessories', label: 'Accesorios incluidos', type: 'text' },
+];
+
+const applianceAttributes: AttributeSeed[] = [
+  { key: 'brand', label: 'Marca', type: 'text', required: true },
+  { key: 'model', label: 'Modelo', type: 'text' },
+  { key: 'warranty', label: 'Tiene garantía', type: 'boolean' },
+  { key: 'dimensions', label: 'Medidas (alto x ancho x profundidad)', type: 'text' },
   { key: 'accessories', label: 'Accesorios incluidos', type: 'text' },
 ];
 
@@ -112,7 +121,7 @@ const categories: CategorySeed[] = [
     ],
   },
   {
-    name: 'Electrodomésticos y electrónica',
+    name: 'Electrónica',
     slug: 'electronica',
     subcategories: [
       {
@@ -128,14 +137,46 @@ const categories: CategorySeed[] = [
       { name: 'Audio y video', slug: 'electronica-audio', attributes: electronicsAttributes },
       { name: 'TV', slug: 'electronica-tv', attributes: electronicsAttributes },
       {
-        name: 'Línea blanca',
-        slug: 'electronica-linea-blanca',
-        attributes: electronicsAttributes,
-      },
-      {
         name: 'Pequeños electrodomésticos',
         slug: 'electronica-pequenos',
         attributes: electronicsAttributes,
+      },
+    ],
+  },
+  {
+    name: 'Electrodomésticos',
+    // Slug estable: se conserva para no duplicar la categoría ni romper seeds existentes.
+    slug: 'linea-blanca',
+    subcategories: [
+      {
+        name: 'Heladeras y freezers',
+        slug: 'linea-blanca-heladeras',
+        attributes: applianceAttributes,
+      },
+      {
+        name: 'Lavarropas y secarropas',
+        slug: 'linea-blanca-lavado',
+        attributes: applianceAttributes,
+      },
+      {
+        name: 'Cocinas, hornos y anafes',
+        slug: 'linea-blanca-cocinas',
+        attributes: applianceAttributes,
+      },
+      {
+        name: 'Lavavajillas',
+        slug: 'linea-blanca-lavavajillas',
+        attributes: applianceAttributes,
+      },
+      {
+        name: 'Climatización',
+        slug: 'linea-blanca-climatizacion',
+        attributes: applianceAttributes,
+      },
+      {
+        name: 'Otros electrodomésticos',
+        slug: 'linea-blanca-otros',
+        attributes: applianceAttributes,
       },
     ],
   },
@@ -287,6 +328,24 @@ export async function seedCategories(): Promise<void> {
       }
     }
   }
+
+  await deactivateLegacyLineaBlanca();
+}
+
+async function deactivateLegacyLineaBlanca(): Promise<void> {
+  const legacy = await Category.findOne({ where: { slug: 'electronica-linea-blanca' } });
+
+  if (!legacy) {
+    return;
+  }
+
+  const fallback = await Category.findOne({ where: { slug: 'linea-blanca-otros' } });
+
+  if (fallback) {
+    await Listing.update({ categoryId: fallback.id }, { where: { categoryId: legacy.id } });
+  }
+
+  await legacy.update({ isActive: false });
 }
 
 async function runCli(): Promise<void> {

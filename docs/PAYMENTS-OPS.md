@@ -179,7 +179,7 @@ Debe mostrar todo en una sola página:
 - Producto y personas.
 - Desglose de dinero:
   - Total pagado por el comprador.
-  - Tasa de REVIA.
+  - Tasa de REBIA.
   - Monto del vendedor.
   - Reembolsos, si existen.
 - Estado operativo y acción principal.

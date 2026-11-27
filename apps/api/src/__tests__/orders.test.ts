@@ -286,6 +286,47 @@ describe('órdenes, pago y entrega', () => {
     expect(await PaymentEvent.count()).toBe(1);
   });
 
+  it('abre el chat de entrega con un mensaje de REBIA para ambas partes', async () => {
+    const seller = await createSeller('seller-order-chat@revia.test');
+    const listingId = await createActiveListing(seller);
+    const buyer = await registerVerifyAndLogin('buyer-order-chat@revia.test');
+    const outsider = await registerVerifyAndLogin('outsider-order-chat@revia.test');
+    const created = await createOrder(buyer, listingId);
+    const payment = await Payment.findOne();
+    markPaymentStatus(payment!.providerPaymentId, 'SUCCESS');
+    await sendWebhook(created.body.order.id);
+
+    const buyerConversations = await buyer.get('/api/v1/conversations');
+    expect(buyerConversations.status).toBe(200);
+    const conversation = buyerConversations.body.conversations.find(
+      (item: { listingId: string }) => item.listingId === listingId
+    );
+    expect(conversation).toBeTruthy();
+    expect(conversation.lastMessage).toContain('Se confirmó el pago');
+
+    const buyerMessages = await buyer.get(`/api/v1/conversations/${conversation.id}/messages`);
+    expect(buyerMessages.body.messages[0].isSystem).toBe(true);
+    expect(buyerMessages.body.messages[0].senderId).toBeNull();
+    expect(buyerMessages.body.messages[0].body).toContain('coordinar la entrega');
+    expect(buyerMessages.body.messages[0].body).not.toContain('48 h');
+    expect(buyerMessages.body.messages[0].body).not.toContain('código');
+
+    const sellerMessages = await seller.get(`/api/v1/conversations/${conversation.id}/messages`);
+    expect(sellerMessages.status).toBe(200);
+    expect(sellerMessages.body.messages[0].isSystem).toBe(true);
+
+    const buyerOpen = await buyer.post(`/api/v1/me/orders/${created.body.order.id}/chat`);
+    expect(buyerOpen.status).toBe(200);
+    expect(buyerOpen.body.conversationId).toBe(conversation.id);
+
+    const sellerOpen = await seller.post(`/api/v1/me/orders/${created.body.order.id}/chat`);
+    expect(sellerOpen.status).toBe(200);
+    expect(sellerOpen.body.conversationId).toBe(conversation.id);
+
+    const outsiderOpen = await outsider.post(`/api/v1/me/orders/${created.body.order.id}/chat`);
+    expect(outsiderOpen.status).toBe(404);
+  });
+
   it('valida el código, marca entregado y completa a las 48 horas', async () => {
     const seller = await createSeller('seller-delivery@revia.test');
     const listingId = await createActiveListing(seller);

@@ -1,12 +1,12 @@
-# AGENTS.md — REVIA
+# AGENTS.md — REBIA
 
 Documento operativo obligatorio para cualquier persona o agente que trabaje en este repositorio. Si una regla de este archivo choca con una decisión nueva, primero se actualiza la documentación (`docs/`) y después el código.
 
 ## 1. Contexto del producto
 
-REVIA es un marketplace C2C de artículos de segunda mano entre particulares, exclusivamente en **Bahía Blanca, Argentina**, con moneda **ARS** y solo para mayores de **18 años**.
+REBIA es un marketplace C2C de artículos de segunda mano entre particulares, exclusivamente en **Bahía Blanca, Argentina**, con moneda **ARS** y solo para mayores de **18 años**.
 
-El comprador paga una **Tasa de REVIA** (7% + $500 ARS, configurable) que cubre reembolsos, procesamiento y mantenimiento. El vendedor paga 0%. El dinero queda en custodia de REVIA hasta que el comprador confirma la entrega (o vencen 48 horas sin reclamo) y luego se transfiere manualmente al vendedor.
+El comprador paga una **Tasa de REBIA** (7% + $500 ARS, configurable) que cubre reembolsos, procesamiento y mantenimiento. El vendedor paga 0%. El dinero queda en custodia de REBIA hasta que el comprador confirma la entrega (o vencen 48 horas sin reclamo) y luego se transfiere manualmente al vendedor.
 
 El MVP no tiene logística integrada: hay retiro en domicilio, punto medio céntrico y envío coordinado con Uber/Didi por chat. Hay un código de entrega de 6 dígitos, una ventana de reclamo de 48 horas, disputas con SLA de 72 horas y reseñas bidireccionales.
 
@@ -45,7 +45,7 @@ Los documentos `docs/DATA-MODEL.md`, `docs/ROUTES.md`, `docs/TESTING.md`, `docs/
 | Validación    | Zod por módulo + schemas compartidos                       |
 | Auth          | JWT (1 día) + bcrypt (12 rounds) + email + Google OAuth    |
 | Email         | Resend                                                     |
-| CAPTCHA       | hCaptcha (opcional en desarrollo/test)                     |
+| CAPTCHA       | Sin CAPTCHA en el MVP (rate limit + email verificado)      |
 | Fotos         | Multer + sharp + Cloudflare R2                             |
 | Pagos         | Talo (transferencia bancaria, oculto al usuario)           |
 | KYC           | Didit (oculto al usuario)                                  |
@@ -162,12 +162,12 @@ Reglas:
 - `protect` valida token, usuario existente, no borrado y suspensión vigente.
 - `restrictTo(...roles)` para endpoints por rol.
 - `requireVerifiedEmail` para comprar, vender, ofertar, chatear y reseñar.
-- `requireKycApproved` para publicar y cobrar.
+- `requireKycIfEnabled` para publicar y cobrar; hoy `KYC_REQUIRED=false` desactiva la exigencia.
 - `requireOnboardingCompleted` hasta que la cuenta tenga fecha de nacimiento y términos (caso Google).
 - Verificación de email: token random, hash SHA-256, vence en 24 h, un solo uso.
 - Reset de contraseña: token random, hash SHA-256, vence en 1 h, un solo uso, respuesta genérica.
 - Google OAuth 2.0 server-side. Las cuentas nuevas con Google entran con onboarding pendiente (fecha de nacimiento y términos) porque Google no aporta la edad.
-- hCaptcha en registro; bypass en test y en desarrollo sin secret.
+- Sin CAPTCHA en el MVP. El registro se protege con rate limit por IP y verificación de email obligatoria antes de operar.
 - Password 10–128 caracteres.
 - Rate limits por IP, credencial y usuario.
 - 18+ obligatorio con fecha de nacimiento y aceptación de términos.
@@ -202,13 +202,13 @@ Reglas:
 - Nada de datos sensibles en respuestas públicas.
 - Endpoints idempotentes donde el negocio lo permita.
 - El contrato completo está en `docs/API.md`.
-- La API responde `REVIA API v1` en la raíz.
+- La API responde `REBIA API v1` en la raíz.
 
 ## 13. Reglas de negocio críticas
 
 ### Publicaciones
 
-- Solo publica un vendedor con email verificado, onboarding completo y KYC aprobado.
+- Solo publica un vendedor con email verificado y onboarding completo; hoy `KYC_REQUIRED=false`, por lo que no se exige KYC.
 - Nacen en `draft`; pasan a `pending` al enviarlas a revisión y solo son públicas en `active`.
 - Requieren mínimo 3 fotos y máximo 10; JPG/PNG/WebP de hasta 8 MB, procesadas con `sharp`.
 - Los atributos obligatorios de cada subcategoría se validan al enviar a revisión.
@@ -225,7 +225,7 @@ Reglas:
 
 ### Dinero y custodia
 
-- Los fondos entran a la cuenta de REVIA (Talo) y no salen hasta `completed`.
+- Los fondos entran a la cuenta de REBIA (Talo) y no salen hasta `completed`.
 - El payout se bloquea con disputa abierta, reembolso pendiente o datos inválidos.
 - Los payouts son manuales en el MVP y los ejecuta un rol `finance`.
 - El titular de la cuenta de cobro debe coincidir con la identidad verificada; si no coincide, queda `pending_review` y no se paga.
@@ -267,8 +267,8 @@ Reglas:
 
 ### KYC
 
-- Obligatorio para publicar y cobrar.
-- La UI dice "Verificación de REVIA"; el proveedor nunca se menciona.
+- Desactivado temporalmente (`KYC_REQUIRED=false`) para publicar y cobrar. Reactivar antes de producción real.
+- La UI dice "Verificación de REBIA"; el proveedor nunca se menciona.
 - No se guardan biometrías crudas; solo estado, referencia de sesión y motivo.
 - El webhook del proveedor se verifica con HMAC-SHA256 y ventana de 5 minutos.
 - Sin `DIDIT_WORKFLOW_ID` y fuera de producción, el flujo usa modo mock para pruebas; en producción es obligatorio configurarlo.
@@ -388,7 +388,7 @@ Los comandos definitivos se ajustan en la Fase 0.
 ## 21. Reutilización de Market Design y Duo LAS
 
 - **Market Design:** monorepo, Express+Sequelize, capas, Zod, errores, soft delete, R2, Resend, rate limits, admin de config, Husky/commitlint, frontend-first con mocks.
-- **Duo LAS:** auth JWT+bcrypt+emails, verificación, reset, hCaptcha, PWA, `web-push`/VAPID, service worker, notificaciones persistidas, interceptor 401 sin loops, deploy Render+Vercel+Neon, estructura de `docs/`, seeds idempotentes.
+- **Duo LAS:** auth JWT+bcrypt+emails, verificación, reset, PWA, `web-push`/VAPID, service worker, notificaciones persistidas, interceptor 401 sin loops, deploy Render+Vercel+Neon, estructura de `docs/`, seeds idempotentes.
 - Se porta la **infraestructura**, no las reglas de negocio ajenas.
 - Todo módulo portado se migra a TypeScript y se cubre con tests.
 
@@ -397,6 +397,6 @@ Los comandos definitivos se ajustan en la Fase 0.
 - La confianza es la feature principal: moderación, KYC, custodia y soporte.
 - El comprador siempre ve el precio final desglosado antes de pagar.
 - El vendedor nunca paga comisión.
-- Nunca se promete una protección que REVIA no pueda cumplir.
+- Nunca se promete una protección que REBIA no pueda cumplir.
 - Ante la duda, se prioriza resolver la disputa y aprender, no maximizar el ingreso.
 - El MVP es local y pequeño: se optimiza por claridad operativa, no por escala.

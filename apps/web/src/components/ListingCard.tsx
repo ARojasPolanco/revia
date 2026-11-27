@@ -1,13 +1,21 @@
+'use client';
+
 import Link from 'next/link';
 import { ShieldCheck } from 'lucide-react';
+import { motion, useReducedMotion } from 'motion/react';
 import { ZoomableImage } from '@/components/ZoomableImage';
 import { CONDITION_LABELS, formatArs, listingCover, type Listing } from '@/lib/listings';
 
 export function ListingCard({ listing }: { listing: Listing }) {
   const cover = listingCover(listing);
+  const reduceMotion = useReducedMotion();
 
   return (
-    <article className="flex flex-col overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-sm">
+    <motion.article
+      className="flex h-full flex-col overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-sm"
+      transition={{ type: 'spring', stiffness: 380, damping: 28 }}
+      whileHover={reduceMotion ? undefined : { y: -3 }}
+    >
       {cover ? (
         <ZoomableImage
           src={cover}
@@ -38,6 +46,6 @@ export function ListingCard({ listing }: { listing: Listing }) {
           </p>
         ) : null}
       </Link>
-    </article>
+    </motion.article>
   );
 }

@@ -6,9 +6,11 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/components/AuthProvider';
 import { ListingFields } from '@/components/ListingFields';
+import { SellerOnboardingModal } from '@/components/SellerOnboardingModal';
 import { ActionLink, PageHeader } from '@/components/PageHeader';
 import { ProtectedRoute } from '@/components/ProtectedRoute';
 import { ApiError, apiFetch } from '@/lib/api';
+import { kycRequired } from '@/lib/kyc';
 import {
   emptyListingFields,
   type Category,
@@ -26,6 +28,8 @@ function PublishContent() {
   const [error, setError] = useState<string | null>(null);
   const [draftId, setDraftId] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [sellerOnboardingOpen, setSellerOnboardingOpen] = useState(false);
+  const [sellerOnboardingShown, setSellerOnboardingShown] = useState(false);
 
   useEffect(() => {
     apiFetch<{ categories: Category[] }>('/categories')
@@ -37,7 +41,16 @@ function PublishContent() {
       );
   }, []);
 
-  const kycApproved = user?.kycStatus === 'approved';
+  const kycApproved = !kycRequired || user?.kycStatus === 'approved';
+
+  useEffect(() => {
+    if (!user || kycApproved || sellerOnboardingShown) {
+      return;
+    }
+
+    setSellerOnboardingShown(true);
+    setSellerOnboardingOpen(true);
+  }, [kycApproved, sellerOnboardingShown, user]);
 
   function handleFiles(event: ChangeEvent<HTMLInputElement>) {
     const selected = Array.from(event.target.files ?? []);
@@ -68,7 +81,7 @@ function PublishContent() {
     setError(null);
 
     if (!kycApproved) {
-      setError('Primero completá tu Verificación de REVIA.');
+      setError('Primero completá tu Verificación de REBIA.');
       return;
     }
 
@@ -134,18 +147,27 @@ function PublishContent() {
             Mis publicaciones
           </ActionLink>
         }
-        description="Solo para vendedores con identidad verificada."
+        description={
+          kycRequired
+            ? 'Solo para vendedores con identidad verificada.'
+            : 'Contá qué vendés y publicalo en minutos.'
+        }
         title="Publicar artículo"
       />
 
       {!kycApproved ? (
-        <p className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
-          Primero completá tu{' '}
-          <Link className="font-semibold underline" href="/verificacion">
-            Verificación de REVIA
-          </Link>
-          .
-        </p>
+        <div className="flex flex-col gap-3 rounded-xl border border-amber-200 bg-amber-50 px-3 py-3 sm:flex-row sm:items-center sm:justify-between">
+          <p className="text-sm text-amber-900">
+            Para publicar primero necesitás completar tu Verificación de REBIA.
+          </p>
+          <button
+            className="w-fit rounded-lg bg-[#C9933B] px-3 py-2 text-xs font-bold text-[#2C2110] shadow-sm hover:bg-[#D6A44A]"
+            onClick={() => setSellerOnboardingOpen(true)}
+            type="button"
+          >
+            Ver pasos para vender
+          </button>
+        </div>
       ) : null}
 
       <form className="flex flex-col gap-6" onSubmit={handleSubmit}>
@@ -223,6 +245,12 @@ function PublishContent() {
           {loading ? 'Publicando…' : 'Publicar y enviar a revisión'}
         </button>
       </form>
+
+      <SellerOnboardingModal
+        kycStatus={user?.kycStatus ?? 'not_started'}
+        onClose={() => setSellerOnboardingOpen(false)}
+        open={sellerOnboardingOpen}
+      />
     </main>
   );
 }

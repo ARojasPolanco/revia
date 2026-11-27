@@ -153,3 +153,11 @@ export function requireOnboardingCompleted(req: Request, _res: Response, next: N
 
   next();
 }
+export function requireKycIfEnabled(req: Request, res: Response, next: NextFunction): void {
+  if (!envs.KYC_REQUIRED) {
+    next();
+    return;
+  }
+
+  requireKycApproved(req, res, next);
+}

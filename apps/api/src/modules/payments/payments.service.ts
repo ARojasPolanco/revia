@@ -16,6 +16,7 @@ import {
   taloBaseUrl,
   type TaloPayment,
 } from '../../config/talo.js';
+import { createSystemMessage, ensureConversationForParticipants } from '../chat/chat.service.js';
 import { createNotification } from '../notifications/notifications.service.js';
 import { releaseCouponForOrder } from '../coupons/coupons.service.js';
 import { Listing } from '../listings/listing.model.js';
@@ -129,7 +130,7 @@ export async function createPaymentForOrder(order: Order, buyer: User): Promise<
     taloPayment = await createTaloPayment({
       amountArs: order.totalAmountArs,
       externalId: order.id,
-      motive: `REVIA - ${order.listingTitleSnapshot}`.slice(0, 140),
+      motive: `REBIA - ${order.listingTitleSnapshot}`.slice(0, 140),
       redirectUrl: `${envs.APP_URL.replace(/\/+$/, '')}/compras/${order.id}`,
       webhookUrl: buildTaloWebhookUrl() ?? undefined,
       clientData: {
@@ -170,28 +171,39 @@ export async function createPaymentForOrder(order: Order, buyer: User): Promise<
   return toPaymentView(payment, true);
 }
 
+const ORDER_CHAT_MESSAGE =
+  'Se confirmó el pago de esta compra. Este chat queda abierto para coordinar la entrega.\n\nAcuerden el lugar y el horario por acá.';
+
 async function notifyPaymentConfirmed(order: Order): Promise<void> {
+  const conversation = await ensureConversationForParticipants(
+    order.listingId,
+    order.buyerId,
+    order.sellerId
+  );
+
+  await createSystemMessage(conversation, ORDER_CHAT_MESSAGE);
+
   await Promise.all([
     createNotification({
       userId: order.buyerId,
       type: 'payment_confirmed',
       title: 'Pago confirmado',
-      body: 'Recibimos tu pago. Coordiná la entrega con el vendedor y compartí tu código.',
-      data: { orderId: order.id, role: 'buyer' },
+      body: 'Recibimos tu pago. Abrimos un chat para coordinar la entrega.',
+      data: { orderId: order.id, role: 'buyer', conversationId: conversation.id },
     }),
     createNotification({
       userId: order.sellerId,
       type: 'payment_confirmed',
       title: 'Venta pagada',
-      body: 'El comprador pagó. Coordiná la entrega y validá el código cuando la concretes.',
-      data: { orderId: order.id, role: 'seller' },
+      body: 'El comprador pagó. Abrimos un chat para coordinar la entrega.',
+      data: { orderId: order.id, role: 'seller', conversationId: conversation.id },
     }),
     createNotification({
       userId: order.buyerId,
       type: 'delivery_code_issued',
       title: 'Código de entrega listo',
-      body: 'Ya tenés tu código de 6 dígitos. Mostralo al vendedor al recibir el artículo.',
-      data: { orderId: order.id, role: 'buyer' },
+      body: 'Ya tenés tu código de entrega. Es privado: mostralo al vendedor en persona.',
+      data: { orderId: order.id, role: 'buyer', conversationId: conversation.id },
     }),
   ]);
 }

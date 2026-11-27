@@ -2,7 +2,7 @@ import { Router } from 'express';
 import { payoutAccountSchema, payoutFailedSchema, payoutPaidSchema } from '@revia/shared';
 import {
   protect,
-  requireKycApproved,
+  requireKycIfEnabled,
   requireVerifiedEmail,
   restrictTo,
 } from '../../middlewares/auth.js';
@@ -16,7 +16,7 @@ payoutsRouter.put(
   '/payout-account',
   protect,
   requireVerifiedEmail,
-  requireKycApproved,
+  requireKycIfEnabled,
   validateBody(payoutAccountSchema),
   controller.upsertAccount
 );

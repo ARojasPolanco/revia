@@ -27,7 +27,15 @@ export function SiteFooter() {
             ))}
           </div>
         </div>
-        <p>Comprá · Vendé · Descubrí · Bahía Blanca · MVP en desarrollo.</p>
+        <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
+          <p>Comprá · Vendé · Descubrí · Bahía Blanca · MVP en desarrollo.</p>
+          <a
+            className="font-semibold text-neutral-600 hover:text-teal-700"
+            href="mailto:soporte@marketdesign.shop"
+          >
+            soporte@marketdesign.shop
+          </a>
+        </div>
       </div>
     </footer>
   );

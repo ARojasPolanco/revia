@@ -73,7 +73,7 @@ export function FinancePayoutCard({ payout, busy, onProcessing, onPaid, onFailed
           ) : null}
           <p className="mt-1 text-[11px] text-neutral-500">
             Titular: {payout.account?.holderName ?? '-'} ·{' '}
-            {payout.account?.holderMatchesKyc ? 'Coincide con KYC' : 'Revisar titular'}
+            {payout.account?.holderMatchesKyc ? 'Titular coincide' : 'Revisar titular'}
           </p>
         </div>
         <div className="rounded-xl border border-neutral-200 bg-neutral-50 p-3">

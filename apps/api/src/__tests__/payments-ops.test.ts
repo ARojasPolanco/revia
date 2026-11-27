@@ -237,7 +237,7 @@ describe('bandeja operativa de pagos', () => {
       status: 'delivered',
     });
 
-    const waiting = await finance.get('/api/v1/admin/payments?tab=processing');
+    const waiting = await finance.get('/api/v1/admin/payments?tab=waiting');
     expect(waiting.status).toBe(200);
     expect(waiting.body.payments[0].operationalStatus).toBe('ventana_reclamo');
     expect(waiting.body.payments[0].explanation).toContain('48 h');
@@ -412,7 +412,7 @@ describe('bandeja operativa de pagos', () => {
     ).toBe(false);
   });
 
-  it('permite un reembolso parcial fuera de disputa en una orden entregada', async () => {
+  it('no permite reembolsos directos fuera de una disputa', async () => {
     const finance = await createUserWithRole('finance-parcial@revia.test', 'finance');
     await registerVerifyAndLogin('buyer-parcial@revia.test', 'Comprador Parcial');
     const buyerUser = await User.findOne({ where: { email: 'buyer-parcial@revia.test' } });
@@ -434,10 +434,8 @@ describe('bandeja operativa de pagos', () => {
       reason: 'Acuerdo parcial con el comprador',
     });
 
-    expect(refund.status).toBe(200);
-    expect(refund.body.refundType).toBe('PARTIAL');
-    expect(refund.body.amountArs).toBe(5_000);
-    expect(await Refund.count({ where: { orderId: order.id } })).toBe(1);
+    expect(refund.status).toBe(404);
+    expect(await Refund.count({ where: { orderId: order.id } })).toBe(0);
 
     const reloaded = await Order.findByPk(order.id);
     expect(reloaded?.status).toBe('delivered');

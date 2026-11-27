@@ -18,7 +18,6 @@ import {
   type AdminUsersQuery,
   type BroadcastNotificationInput,
   type ConfirmPaymentInput,
-  type RefundOrderInput,
   type RetryPaymentInput,
   type ReviewKycInput,
   type UpdateAdminUserInput,
@@ -173,21 +172,6 @@ export const getOrder = catchAsync(async (req: Request, res: Response) => {
   const result = await adminService.getAdminOrderDetail(param(req, 'id'));
 
   res.status(200).json({ status: 'success', order: result });
-});
-
-export const refundOrder = catchAsync(async (req: Request, res: Response) => {
-  const result = await adminService.refundAdminOrder(
-    req.user!.id,
-    param(req, 'id'),
-    req.body as RefundOrderInput,
-    context(req)
-  );
-
-  res.status(200).json({
-    status: 'success',
-    ...result,
-    message: 'Reembolso iniciado.',
-  });
 });
 
 export const broadcast = catchAsync(async (req: Request, res: Response) => {

@@ -1,4 +1,4 @@
-# REVIA — Registro de decisiones
+# REBIA — Registro de decisiones
 
 Formato: `D-XXX · fecha · estado`. Estados: `aceptada`, `revisar`, `reemplazada`.
 
@@ -16,7 +16,7 @@ Formato: `D-XXX · fecha · estado`. Estados: `aceptada`, `revisar`, `reemplazad
 
 **TypeScript en API y web.**
 
-- Contexto: los repos de referencia son JavaScript puro; REVIA necesita más seguridad de tipos en un dominio con dinero.
+- Contexto: los repos de referencia son JavaScript puro; REBIA necesita más seguridad de tipos en un dominio con dinero.
 - Decisión: TypeScript estricto en todo el monorepo. Los módulos portados se tipan al migrarse.
 - Consecuencias: más trabajo inicial de tipado; menos errores en órdenes, montos y estados.
 
@@ -38,15 +38,15 @@ Formato: `D-XXX · fecha · estado`. Estados: `aceptada`, `revisar`, `reemplazad
 
 ## D-005 · 2026-11-09 · aceptada
 
-**Custodia en la cuenta de REVIA, no split de Talo.**
+**Custodia en la cuenta de REBIA, no split de Talo.**
 
 - Contexto: Split Payments de Talo es beta cerrada, con una única instrucción de payout y hold de 12 h.
-- Decisión: todo el dinero entra a la cuenta de REVIA y se distribuye manualmente en el MVP.
+- Decisión: todo el dinero entra a la cuenta de REBIA y se distribuye manualmente en el MVP.
 - Consecuencias: control total del escrow; mayor carga operativa y riesgo regulatorio a validar.
 
 ## D-006 · 2026-11-09 · aceptada
 
-**Tasa de REVIA: 7% + $500, pagada por el comprador.**
+**Tasa de REBIA: 7% + $500, pagada por el comprador.**
 
 - Contexto: la cobertura de reembolsos y mantenimiento debe cubrir costos operativos; 5% + $500 resultaba bajo.
 - Decisión: `tasa = round(precio * 7 / 100) + 500` ARS, configurable. Vendedor 0%.
@@ -73,8 +73,8 @@ Formato: `D-XXX · fecha · estado`. Estados: `aceptada`, `revisar`, `reemplazad
 **Tres modalidades de entrega sin logística integrada.**
 
 - Contexto: el MVP es local en Bahía Blanca.
-- Decisión: retiro en domicilio ($0), punto medio céntrico ($2.200 fijos) y envío con Uber/Didi coordinado por chat (REVIA no cobra).
-- Consecuencias: cero integración logística; la tarifa de punto medio es del vendedor, no de REVIA.
+- Decisión: retiro en domicilio ($0), punto medio céntrico ($2.200 fijos) y envío con Uber/Didi coordinado por chat (REBIA no cobra).
+- Consecuencias: cero integración logística; la tarifa de punto medio es del vendedor, no de REBIA.
 
 ## D-010 · 2026-11-09 · aceptada
 
@@ -94,10 +94,10 @@ Formato: `D-XXX · fecha · estado`. Estados: `aceptada`, `revisar`, `reemplazad
 
 ## D-012 · 2026-11-09 · aceptada
 
-**KYC con Didit (plan gratuito) y RENAPER opcional.**
+**KYC con Didit (plan gratuito) y RENAPER opcional.**\n\n> El precio de producción cambió: ver D-064.
 
 - Contexto: Truora y Didit son pagos; se necesita validar identidad sin costo inicial y sin exponer Talo.
-- Decisión: Didit con 500 verificaciones gratis/mes; RENAPER a US$0,20 como opción. La UI muestra "Verificación de REVIA".
+- Decisión: Didit con 500 verificaciones gratis/mes; RENAPER a US$0,20 como opción. La UI muestra "Verificación de REBIA".
 - Consecuencias: costo casi nulo al inicio; límite de 500/mes y dependencia de un tercero.
 
 ## D-013 · 2026-11-09 · aceptada
@@ -105,7 +105,7 @@ Formato: `D-XXX · fecha · estado`. Estados: `aceptada`, `revisar`, `reemplazad
 **Secreto de proveedores de pago y KYC.**
 
 - Contexto: el vendedor no debe saber que se usa Talo para retener el dinero.
-- Decisión: Talo y Didit son internos. La UI habla de "Pago por transferencia" y "Verificación de REVIA".
+- Decisión: Talo y Didit son internos. La UI habla de "Pago por transferencia" y "Verificación de REBIA".
 - Consecuencias: menor fricción y más control de marca; exige disciplina en textos, logs y errores.
 
 ## D-014 · 2026-11-09 · aceptada
@@ -113,7 +113,7 @@ Formato: `D-XXX · fecha · estado`. Estados: `aceptada`, `revisar`, `reemplazad
 **Payout manual dentro de 48–72 h hábiles.**
 
 - Contexto: volumen bajo y custodia manual en el MVP.
-- Decisión: finanzas transfiere manualmente, con comprobante y auditoría; costo a cargo de REVIA.
+- Decisión: finanzas transfiere manualmente, con comprobante y auditoría; costo a cargo de REBIA.
 - Consecuencias: no escala a gran volumen; requiere proceso operativo y conciliación.
 
 ## D-015 · 2026-11-09 · aceptada
@@ -130,7 +130,7 @@ Formato: `D-XXX · fecha · estado`. Estados: `aceptada`, `revisar`, `reemplazad
 
 - Contexto: el usuario aportó la política de Vinted y pidió replicarla.
 - Decisión: el comprador paga el retorno por defecto; el vendedor puede cubrirlo o dar reembolso parcial; 5 días hábiles para despachar; mismas condiciones, accesorios y embalaje.
-- Consecuencias: reglas claras y conocidas; REVIA debe mediar con evidencia.
+- Consecuencias: reglas claras y conocidas; REBIA debe mediar con evidencia.
 
 ## D-017 · 2026-11-09 · aceptada
 
@@ -152,7 +152,7 @@ Formato: `D-XXX · fecha · estado`. Estados: `aceptada`, `revisar`, `reemplazad
 
 **Chat con polling y filtro de contacto.**
 
-- Contexto: se quiere evitar cerrar ventas fuera de REVIA sin bloquear la coordinación.
+- Contexto: se quiere evitar cerrar ventas fuera de REBIA sin bloquear la coordinación.
 - Decisión: polling cada 3–5 s; se detectan teléfonos, emails, redes, CVU y alias, se advierte y se marca el mensaje.
 - Consecuencias: menor carga que WebSocket; el filtro puede tener falsos positivos.
 
@@ -193,7 +193,7 @@ Formato: `D-XXX · fecha · estado`. Estados: `aceptada`, `revisar`, `reemplazad
 **Figura fiscal: monotributo + factura C.**
 
 - Contexto: inicio simple en Argentina.
-- Decisión: REVIA factura C por la Tasa; validar IVA/percepciones con contador.
+- Decisión: REBIA factura C por la Tasa; validar IVA/percepciones con contador.
 - Consecuencias: simple al inicio; revisar al crecer o al facturar a empresas.
 
 ## D-025 · 2026-11-09 · aceptada
@@ -386,7 +386,7 @@ Formato: `D-XXX · fecha · estado`. Estados: `aceptada`, `revisar`, `reemplazad
 
 - Contexto: el cupón de reembolso debe servir para una compra futura sin canjearse por dinero.
 - Decisión: el cupón cubre el valor del artículo (sin Tasa ni punto medio), vence a los 90 días, se usa una vez y no se combina con ofertas. Se reserva al crear la orden y se libera si la orden se cancela o vence.
-- Consecuencias: el comprador paga Tasa y logística; el vendedor cobra igual; REVIA financia el cupón.
+- Consecuencias: el comprador paga Tasa y logística; el vendedor cobra igual; REBIA financia el cupón.
 
 ## D-049 — 2026-11-10 — aceptada
 
@@ -474,7 +474,7 @@ Formato: `D-XXX · fecha · estado`. Estados: `aceptada`, `revisar`, `reemplazad
 
 - Contexto: el vendedor no podía quitar de su panel una publicación vendida sin romper la orden, y las eliminaciones no dejaban rastro para entender demanda no concretada.
 - Decisión: las publicaciones no vendidas se eliminan con `reasonCode` y `reasonNote` opcional; se guarda un snapshot en `listing_deletions` para auditoría interna. Las vendidas no se eliminan: se archivan con `seller_archived_at` y desaparecen de `Mis publicaciones`, pero conservan orden, chat, disputa, reseñas y payout. Moderación y admin consultan las eliminadas en `/admin/eliminadas`.
-- Consecuencias: no se rompe historial transaccional, el vendedor limpia su panel y REVIA obtiene una señal de lost-sales sin exponer motivos al comprador.
+- Consecuencias: no se rompe historial transaccional, el vendedor limpia su panel y REBIA obtiene una señal de lost-sales sin exponer motivos al comprador.
 
 ## D-060 - 2026-11-15 - aceptada
 
@@ -499,3 +499,83 @@ Formato: `D-XXX · fecha · estado`. Estados: `aceptada`, `revisar`, `reemplazad
 - Contexto: el disco de Render es efímero y las fotos de publicaciones, avatares y evidencia de disputas se guardaban localmente. Las credenciales R2 ya estaban reservadas en el entorno pero sin integración.
 - Decisión: `config/r2.ts` encapsula `@aws-sdk/client-s3` y expone `isR2Enabled`, `uploadObject` y `buildPublicUrl`. Si las cinco variables `R2_*` están presentes y `NODE_ENV` no es `test`, los tres flujos suben a R2 con claves `listings/…`, `avatars/…` y `disputes/…`; en caso contrario siguen usando `apps/api/uploads/`. `R2_PUBLIC_URL` permite cambiar de `r2.dev` a un dominio propio/CDN sin tocar código. En producción sin R2 se emite un warning al arrancar.
 - Consecuencias: los tests no dependen de la red ni de credenciales; el entorno local funciona sin R2; las URLs guardadas en DB conservan el host con el que se subieron, por lo que un cambio de dominio afecta solo a assets nuevos salvo migración explícita.
+
+## D-063 - 2026-11-24 - aceptada
+
+**Rebrand de REVIA a REBIA y contacto compartido con Market Design.**
+
+- Contexto: el dominio de REVIA con V no está disponible; Market Design es la startup paraguas para marketplaces y ya cuenta con dominio y correo propio.
+- Decisión: la marca pública pasa a **REBIA**. El correo de soporte y contacto es `soporte@marketdesign.shop`. Se mantienen los identificadores técnicos `@revia/*`, `revia_at`, `revia_*` y las bases `revia`/`revia_test` para no romper el entorno local ni las migraciones existentes.
+- Consecuencias: la UI, emails, documentación y metadatos usan REBIA; el remitente real de emails queda sujeto a que `marketdesign.shop` esté verificado en Resend. El dominio web/API de producción se define por separado.
+
+## D-064 - 2026-11-25 - aceptada
+
+**Didit: Sandbox gratis y costo por verificación en producción.**
+
+- Contexto: la documentación asumía 500 verificaciones gratuitas por mes. El panel actual de Didit muestra **USD 0,33 por full ID check** y aclara que el Sandbox es sin costo.
+- Decisión: usar Didit Sandbox para desarrollo y asumir el costo de producción por cada verificación de identidad de vendedor. RENAPER sigue siendo opcional y puede agregar costo. El vendedor no paga la verificación; el costo se absorbe en la Tasa de REBIA.
+- Consecuencias: el costo es variable y bajo por alta de vendedor, pero requiere presupuesto y control de intentos. Sin presupuesto o ante fallas del proveedor, se usa revisión manual.
+
+## D-065 - 2026-11-25 - aceptada
+
+**KYC temporalmente desactivado en el MVP.**
+
+- Contexto: Didit no tiene verificación de producción gratuita; el Sandbox no valida identidad real y la producción cuesta por verificación.
+- Decisión: `KYC_REQUIRED=false` por ahora. Publicar, configurar cobros y recibir payouts requiere email verificado y onboarding completo, pero no KYC. La integración Didit, el workflow, el webhook y la opción de revisión manual quedan implementados detrás del flag.
+- Consecuencias: menor fricción y costo cero de identidad al inicio; baja la barrera contra suplantación y fraude. Reactivar `KYC_REQUIRED=true` en API y `NEXT_PUBLIC_KYC_REQUIRED=true` en web cuando haya presupuesto. Los usuarios con KYC ya aprobado conservan su estado.
+
+## D-066 - 2026-11-25 - aceptada
+
+**Electrodomésticos como rubro propio.**
+
+- Contexto: los electrodomésticos grandes estaban dentro de “Electrodomésticos y electrónica”, un nombre que mezclaba categorías y no era claro para el comprador.
+- Decisión: “Electrodomésticos” pasa a ser un rubro de primer nivel con las subcategorías Heladeras y freezers, Lavarropas y secarropas, Cocinas, hornos y anafes, Lavavajillas, Climatización y Otros electrodomésticos. El rubro de electrónica queda como “Electrónica” con celulares, computación, audio y video, TV y pequeños electrodomésticos.
+- Consecuencias: la taxonomía pasa a 9 rubros. El seed migra publicaciones de la subcategoría anterior `electronica-linea-blanca` a `linea-blanca-otros` y desactiva la categoría vieja; no se eliminan datos. Los slugs `linea-blanca*` se conservan por compatibilidad, pero el nombre visible es “Electrodomésticos”. Los atributos incluyen medidas además de marca, modelo, garantía y accesorios.
+
+## D-067 - 2026-11-26 - aceptada
+
+**Purga de KYC y retiro del panel admin.**
+
+- Contexto: KYC está desactivado por falta de verificación de producción gratuita, pero el panel admin seguía mostrando estados, badges y una cola de revisión manual.
+- Decisión: eliminar los registros de `kyc_verifications`, resetear `users.kyc_status` a `not_started` y quitar KYC de la UI administrativa (resumen, usuarios, detalle de usuario, disputas y cola de verificaciones). Las etiquetas de payout pasan a “Titular coincide” sin mencionar KYC.
+- Consecuencias: la migración `016_purge_kyc_records` es irreversible; si se reactiva KYC, las cuentas empiezan sin verificación y deben iniciar el flujo de nuevo. `seller_verified_at` no se toca porque es una marca distinta de perfil verificado. El código, los endpoints y el flag `KYC_REQUIRED` permanecen para una futura reactivación.
+
+## D-068 - 2026-11-26 - aceptada
+
+**Reembolsos solo a través de una disputa.**
+
+- Contexto: el panel admin tenía un reembolso manual directo desde pedidos y pagos, con monto y motivo. Eso permitía devolver dinero sin reclamo, sin evidencia y sin el SLA de disputas.
+- Decisión: eliminar el reembolso manual de la UI y el endpoint `POST /admin/orders/:id/refund`. Los reembolsos de dinero solo se crean al resolver una disputa con `refund_money`; el reembolso con cupón sigue el mismo flujo de disputa.
+- Consecuencias: finanzas ya no puede devolver dinero por fuera de una disputa. Los casos operativos deben abrir o resolver una disputa, o seguir la política de cancelación. Se mantiene el historial de reembolsos existentes y la timeline de pagos.
+
+## D-069 - 2026-11-26 - aceptada
+
+**Claridad operativa del pago al vendedor.**
+
+- Contexto: la bandeja de pagos mezclaba estados operativos, estados de la orden, SLA, bloqueos y acciones. “Pago” se usaba para el pago del comprador, para preparar la transferencia y para confirmarla.
+- Decisión: ordenar la información alrededor de una pregunta: “¿Puedo transferirle a este vendedor ahora?”. La bandeja separa **Pagar ahora**, **Por confirmar**, **Esperando**, **Revisar**, **No transferir** y **Transferidos**. Cada caso muestra desde cuándo y hasta cuándo pagar, una explicación breve y una sola acción principal. El detalle usa un paso a paso: venta completada → preparar transferencia → transferir → confirmar. El vendedor ve “¿Cuándo cobro?” y una fecha límite concreta.
+- Consecuencias: se distingue “pago del comprador” de “transferencia al vendedor” y “reembolso”. Las acciones pasan a “Preparar transferencia” y “Confirmar transferencia”. No cambian las reglas de negocio ni los plazos; solo se hacen visibles y se elimina la jerga interna de la UI del vendedor.
+
+## D-070 - 2026-11-26 - aceptada
+
+**Sin CAPTCHA en el MVP.**
+
+- Contexto: hCaptcha estaba configurado como opcional en la API, pero no se renderizaba en la web y `HCAPTCHA_ENABLED=false`. Google OAuth ya es la vía principal de registro e ingreso.
+- Decisión: retirar hCaptcha del MVP. Se eliminan la verificación en la API, el campo `hcaptchaToken`, las variables de entorno y la documentación asociada. El registro con email queda protegido por rate limit por IP (5 intentos por hora) y verificación de email obligatoria antes de operar.
+- Consecuencias: menor fricción y menos configuración. Google OAuth no protege por sí solo el registro con email/contraseña; si aparece abuso automatizado, se reevalúa con Cloudflare Turnstile u otra alternativa invisible.
+
+## D-071 - 2026-11-27 - aceptada
+
+**Chat de entrega por orden y mensaje de sistema de REBIA.**
+
+- Contexto: al confirmarse el pago, comprador y vendedor recibían notificaciones y el código, pero no había un acceso directo al chat de la orden. Coordinar la entrega dependía de encontrar la publicación o abrir el chat manualmente.
+- Decisión: agregar `POST /me/orders/:id/chat` para abrir o reutilizar la conversación de la orden. Al confirmarse el pago, el backend crea esa conversación y agrega un mensaje de sistema de REBIA que explica que el chat queda abierto para coordinar la entrega. Los mensajes de sistema usan `is_system=true`, `sender_id=null`, se muestran como “REBIA” y cuentan como no leídos. Las notificaciones de pago enlazan al chat.
+- Consecuencias: no se crea un usuario ficticio de REBIA; el modelo de mensajes ahora admite remitente nulo solo para mensajes de sistema. El código de entrega sigue siendo exclusivo del comprador y el vendedor lo valida. La conversación puede existir antes del pago si alguna parte abre el chat; el mensaje de sistema se agrega igual al confirmarse.
+
+## D-072 - 2026-11-27 - aceptada
+
+**Código de entrega privado y plazos explicados solo al vendedor.**
+
+- Contexto: el mensaje de sistema del chat y la vista del comprador explicaban el código de 6 dígitos y la ventana de 48 h con demasiado detalle. Eso expone información sensible en un chat compartido y le permite al comprador administrar el plazo de reclamo a su favor.
+- Decisión: el mensaje de sistema al confirmar el pago queda neutral: solo avisa que el chat está abierto para coordinar la entrega. La explicación del código (privado, de un solo uso, se muestra en persona y no por chat ni captura) vive en un modal dentro de la compra. La ventana de 48 h se explica solo al vendedor, en su vista de venta y en sus notificaciones; el comprador ve que puede reclamar, sin el plazo exacto ni la cuenta regresiva.
+- Consecuencias: el comprador conserva el derecho y el acceso a la disputa dentro de la ventana, pero no ve el vencimiento. El vendedor entiende cuándo se libera su cobro. Si se necesita comunicar el plazo al comprador por motivos legales, se hace fuera del chat compartido y con aprobación de producto.

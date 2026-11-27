@@ -1,4 +1,5 @@
 import { ORDER_EVENT_LABELS, ORDER_STATUS_LABELS, type OrderStatus } from '@revia/shared';
+import { apiFetch } from './api';
 import type { PublicSeller } from './listings';
 
 export { ORDER_EVENT_LABELS, ORDER_STATUS_LABELS };
@@ -80,8 +81,24 @@ export interface OrderQuote {
   sellerPayoutArs: number;
 }
 
+export function openOrderChat(orderId: string): Promise<{ conversationId: string }> {
+  return apiFetch(`/me/orders/${orderId}/chat`, { method: 'POST' });
+}
+
 export function orderStatusLabel(status: string): string {
   return ORDER_STATUS_LABELS[status as OrderStatus] ?? status;
+}
+
+export function paymentStatusLabel(status: string): string {
+  const labels: Record<string, string> = {
+    PENDING: 'Esperando el pago',
+    SUCCESS: 'Pago acreditado',
+    OVERPAID: 'Pago con diferencia a favor',
+    UNDERPAID: 'Pago incompleto',
+    EXPIRED: 'Pago vencido',
+  };
+
+  return labels[status] ?? 'En revisión';
 }
 
 export function buyerOrderStatusLabel(status: string): string {

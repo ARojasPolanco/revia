@@ -34,7 +34,7 @@ export function BrandLogo({
 }) {
   return (
     <Link
-      aria-label="REVIA - Inicio"
+      aria-label="REBIA - Inicio"
       className={`flex shrink-0 items-center gap-2.5 ${className}`}
       href="/"
     >
@@ -42,7 +42,7 @@ export function BrandLogo({
       <span
         className={`font-extrabold leading-none tracking-tight text-neutral-900 ${wordmarkClassName}`}
       >
-        REVIA
+        REBIA
       </span>
     </Link>
   );

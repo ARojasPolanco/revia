@@ -69,7 +69,7 @@ export const unsubscribe = catchAsync(async (req: Request, res: Response) => {
 
 export const sendTest = catchAsync(async (req: Request, res: Response) => {
   const result = await pushService.sendPushToUser(req.user!.id, {
-    title: 'Prueba de REVIA',
+    title: 'Prueba de REBIA',
     body: 'Las notificaciones push están funcionando.',
     url: '/notificaciones',
     tag: 'push_test',

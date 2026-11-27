@@ -2,7 +2,7 @@ import { envs } from '../../config/envs.js';
 import { logger } from '../../config/logger.js';
 import { resend } from '../../config/resend.js';
 
-const support = 'soporte@revia.com.ar';
+const support = 'soporte@marketdesign.shop';
 const from = envs.EMAIL_FROM;
 const appUrl = envs.APP_URL;
 
@@ -35,10 +35,10 @@ function layout(title: string, preheader: string, body: string): string {
               <table role="presentation" cellpadding="0" cellspacing="0" border="0">
                 <tr>
                   <td style="vertical-align:middle;">
-                    <img src="${escapeHtml(appUrl)}/icons/icon-192.png" width="46" height="46" alt="REVIA" style="display:block;width:46px;height:46px;border-radius:12px;" />
+                    <img src="${escapeHtml(appUrl)}/icons/icon-192.png" width="46" height="46" alt="REBIA" style="display:block;width:46px;height:46px;border-radius:12px;" />
                   </td>
                   <td style="padding-left:14px;vertical-align:middle;">
-                    <div style="font-size:24px;line-height:1;font-weight:800;letter-spacing:-0.5px;color:#171717;">REVIA</div>
+                    <div style="font-size:24px;line-height:1;font-weight:800;letter-spacing:-0.5px;color:#171717;">REBIA</div>
                     <div style="padding-top:5px;font-size:10px;font-weight:700;letter-spacing:2px;color:#0f766e;">COMPRÁ · VENDÉ · DESCUBRÍ</div>
                   </td>
                 </tr>
@@ -57,7 +57,7 @@ function layout(title: string, preheader: string, body: string): string {
           </tr>
           <tr>
             <td style="border-top:1px solid #e7e5e4;padding:20px 32px 28px;font-family:Arial,Helvetica,sans-serif;font-size:11px;line-height:1.6;color:#737373;">
-              <strong style="color:#525252;">REVIA</strong> · Bahía Blanca, Argentina<br />
+              <strong style="color:#525252;">REBIA</strong> · Bahía Blanca, Argentina<br />
               Compra protegida, venta simple.<br /><br />
               ¿Dudas? Escribinos a ${escapeHtml(support)}.
             </td>
@@ -158,13 +158,13 @@ export class MailService {
 
     return this.send({
       to: input.to,
-      subject: 'Verificá tu email - REVIA',
-      text: `Verificá tu email en REVIA: ${url}\n\nEl enlace vence en 24 horas. Si no creaste una cuenta, ignorá este mensaje.`,
+      subject: 'Verificá tu email - REBIA',
+      text: `Verificá tu email en REBIA: ${url}\n\nEl enlace vence en 24 horas. Si no creaste una cuenta, ignorá este mensaje.`,
       html: layout(
         'Verificá tu email',
-        'Confirmá tu email para activar tu cuenta de REVIA.',
+        'Confirmá tu email para activar tu cuenta de REBIA.',
         `
-          ${paragraph(`Hola ${escapeHtml(input.name)}, estás a un paso de entrar a REVIA. Confirmá que este email es tuyo.`)}
+          ${paragraph(`Hola ${escapeHtml(input.name)}, estás a un paso de entrar a REBIA. Confirmá que este email es tuyo.`)}
           ${button(url, 'Verificar mi email')}
           ${fallbackLink(url)}
           ${note('El enlace vence en 24 horas y solo puede usarse una vez. Si no creaste una cuenta, ignorá este mensaje.')}
@@ -182,11 +182,11 @@ export class MailService {
 
     return this.send({
       to: input.to,
-      subject: 'Restablecé tu contraseña - REVIA',
-      text: `Restablecé tu contraseña en REVIA: ${url}\n\nEl enlace vence en 1 hora y solo puede usarse una vez. Si no lo pediste, ignorá este mensaje.`,
+      subject: 'Restablecé tu contraseña - REBIA',
+      text: `Restablecé tu contraseña en REBIA: ${url}\n\nEl enlace vence en 1 hora y solo puede usarse una vez. Si no lo pediste, ignorá este mensaje.`,
       html: layout(
         'Restablecé tu contraseña',
-        'Recibimos un pedido para restablecer tu contraseña de REVIA.',
+        'Recibimos un pedido para restablecer tu contraseña de REBIA.',
         `
           ${paragraph(`Hola ${escapeHtml(input.name)}, recibimos un pedido para restablecer tu contraseña. Si fuiste vos, elegí una nueva.`)}
           ${button(url, 'Restablecer mi contraseña')}
@@ -200,13 +200,13 @@ export class MailService {
   async sendSuspensionEmail(input: { to: string; name: string; reason: string }) {
     return this.send({
       to: input.to,
-      subject: 'Tu cuenta fue suspendida - REVIA',
-      text: `Tu cuenta de REVIA fue suspendida. Motivo: ${input.reason}.\n\nSi creés que fue un error, escribinos a ${support}.`,
+      subject: 'Tu cuenta fue suspendida - REBIA',
+      text: `Tu cuenta de REBIA fue suspendida. Motivo: ${input.reason}.\n\nSi creés que fue un error, escribinos a ${support}.`,
       html: layout(
         'Tu cuenta fue suspendida',
-        'Información sobre la suspensión de tu cuenta de REVIA.',
+        'Información sobre la suspensión de tu cuenta de REBIA.',
         `
-          ${paragraph(`Hola ${escapeHtml(input.name)}, tu cuenta de REVIA fue suspendida.`)}
+          ${paragraph(`Hola ${escapeHtml(input.name)}, tu cuenta de REBIA fue suspendida.`)}
           <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 16px;border:1px solid #e5e7eb;border-radius:10px;background:#fafafa;">
             <tr>
               <td style="padding:16px;font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:1.7;color:#374151;">
@@ -232,11 +232,11 @@ export class MailService {
 
     return this.send({
       to: input.to,
-      subject: `${input.title} - REVIA`,
+      subject: `${input.title} - REBIA`,
       text: `${input.title}\n\n${input.body}\n\nVenta: ${input.orderTitle}\n\nVer el detalle: ${url}`,
       html: layout(
         input.title,
-        'La disputa de tu operación en REVIA fue resuelta.',
+        'La disputa de tu operación en REBIA fue resuelta.',
         `
           ${paragraph(`Hola ${escapeHtml(input.name)}, la disputa de la venta <strong>${escapeHtml(input.orderTitle)}</strong> fue resuelta.`)}
           ${paragraph(escapeHtml(input.body))}
@@ -249,13 +249,13 @@ export class MailService {
   async sendKycApprovedEmail(input: { to: string; name: string }) {
     return this.send({
       to: input.to,
-      subject: 'Verificación de REVIA aprobada',
-      text: 'Tu verificación de identidad de REVIA fue aprobada. Ya podés publicar y cobrar.',
+      subject: 'Verificación de REBIA aprobada',
+      text: 'Tu verificación de identidad de REBIA fue aprobada. Ya podés publicar y cobrar.',
       html: layout(
         'Verificación aprobada',
-        'Tu identidad fue verificada en REVIA.',
+        'Tu identidad fue verificada en REBIA.',
         `
-          ${paragraph(`Hola ${escapeHtml(input.name)}, tu Verificación de REVIA fue aprobada.`)}
+          ${paragraph(`Hola ${escapeHtml(input.name)}, tu Verificación de REBIA fue aprobada.`)}
           ${paragraph('Ya podés publicar artículos y cobrar tus ventas.')}
           ${button(`${appUrl}/publicar`, 'Publicar un artículo')}
         `
@@ -266,13 +266,13 @@ export class MailService {
   async sendKycRejectedEmail(input: { to: string; name: string; reason: string }) {
     return this.send({
       to: input.to,
-      subject: 'Verificación de REVIA rechazada',
-      text: `Tu verificación de identidad de REVIA fue rechazada. Motivo: ${input.reason}.\n\nPodés reintentar desde tu cuenta.`,
+      subject: 'Verificación de REBIA rechazada',
+      text: `Tu verificación de identidad de REBIA fue rechazada. Motivo: ${input.reason}.\n\nPodés reintentar desde tu cuenta.`,
       html: layout(
         'Verificación rechazada',
-        'No pudimos verificar tu identidad en REVIA.',
+        'No pudimos verificar tu identidad en REBIA.',
         `
-          ${paragraph(`Hola ${escapeHtml(input.name)}, no pudimos completar tu Verificación de REVIA.`)}
+          ${paragraph(`Hola ${escapeHtml(input.name)}, no pudimos completar tu Verificación de REBIA.`)}
           <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 16px;border:1px solid #e5e7eb;border-radius:10px;background:#fafafa;">
             <tr>
               <td style="padding:16px;font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:1.7;color:#374151;">
@@ -289,13 +289,13 @@ export class MailService {
   async sendKycManualReviewEmail(input: { to: string; name: string }) {
     return this.send({
       to: input.to,
-      subject: 'Verificación de REVIA en revisión',
-      text: 'Tu verificación de identidad de REVIA está en revisión. Te avisamos cuando termine.',
+      subject: 'Verificación de REBIA en revisión',
+      text: 'Tu verificación de identidad de REBIA está en revisión. Te avisamos cuando termine.',
       html: layout(
         'Verificación en revisión',
-        'Estamos revisando tu Verificación de REVIA.',
+        'Estamos revisando tu Verificación de REBIA.',
         `
-          ${paragraph(`Hola ${escapeHtml(input.name)}, tu Verificación de REVIA quedó en revisión manual.`)}
+          ${paragraph(`Hola ${escapeHtml(input.name)}, tu Verificación de REBIA quedó en revisión manual.`)}
           ${paragraph('Te vamos a avisar por email cuando tengamos una respuesta.')}
         `
       ),

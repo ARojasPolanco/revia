@@ -97,7 +97,7 @@ function ModerationContent() {
       <main className="mx-auto flex min-h-screen w-full max-w-md flex-col justify-center gap-4 px-5 py-12">
         <h1 className="text-2xl font-black tracking-tight text-neutral-900">Sin permisos</h1>
         <p className="text-sm text-neutral-600">
-          Esta sección es solo para moderación y administración de REVIA.
+          Esta sección es solo para moderación y administración de REBIA.
         </p>
         <Link className="text-sm font-semibold text-teal-700" href="/">
           Volver al inicio

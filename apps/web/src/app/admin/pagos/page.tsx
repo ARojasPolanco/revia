@@ -20,14 +20,15 @@ import {
   type Pagination,
 } from '@/lib/admin';
 import { formatArs } from '@/lib/listings';
-import { formatDateTime, orderStatusLabel } from '@/lib/orders';
+import { formatDateTime } from '@/lib/orders';
 
 const tabs: { id: PaymentTab; label: string }[] = [
-  { id: 'ready', label: 'Listos' },
-  { id: 'processing', label: 'En proceso' },
-  { id: 'attention', label: 'Con atención' },
-  { id: 'no_pay', label: 'No pagar' },
-  { id: 'paid', label: 'Pagados' },
+  { id: 'ready', label: 'Pagar ahora' },
+  { id: 'processing', label: 'Por confirmar' },
+  { id: 'waiting', label: 'Esperando' },
+  { id: 'attention', label: 'Revisar' },
+  { id: 'no_pay', label: 'No transferir' },
+  { id: 'paid', label: 'Transferidos' },
   { id: 'all', label: 'Todos' },
 ];
 
@@ -47,17 +48,40 @@ const severityDot: Record<PaymentSeverity, string> = {
   gray: 'bg-neutral-400',
 };
 
-function slaBadge(payment: AdminPayment) {
-  if (payment.slaState === 'overdue') {
-    return { label: 'SLA vencido', className: 'bg-red-50 text-red-700' };
+function payableFrom(payment: AdminPayment): string | null {
+  if (payment.operationalStatus === 'ventana_reclamo') {
+    return payment.claimWindowEndsAt;
   }
-  if (payment.slaState === 'due_soon') {
-    return { label: 'Vence pronto', className: 'bg-amber-50 text-amber-900' };
+
+  return payment.completedAt;
+}
+
+function payableHint(payment: AdminPayment): string {
+  if (payment.operationalStatus === 'sin_pago') {
+    return 'Cuando el comprador pague';
   }
-  if (payment.slaState === 'ok') {
-    return { label: 'En plazo', className: 'bg-neutral-100 text-neutral-600' };
+  if (payment.operationalStatus === 'pago_en_revision') {
+    return 'Cuando se confirme el pago';
   }
-  return null;
+  if (payment.operationalStatus === 'en_custodia') {
+    return 'Después de la entrega + 48 h';
+  }
+  if (payment.operationalStatus === 'ventana_reclamo') {
+    return 'Cuando termine el plazo de reclamo';
+  }
+  if (payment.operationalStatus === 'preparando_pago') {
+    return 'En preparación';
+  }
+
+  return 'Sin fecha estimada';
+}
+
+function deadlineVisible(payment: AdminPayment): boolean {
+  return Boolean(
+    payment.slaDueAt &&
+    !payment.paidAt &&
+    !['pagado', 'reembolsado', 'cerrado'].includes(payment.operationalStatus)
+  );
 }
 
 function AdminPayments() {
@@ -68,6 +92,7 @@ function AdminPayments() {
   const [counts, setCounts] = useState<Record<PaymentTab, number>>({
     ready: 0,
     processing: 0,
+    waiting: 0,
     attention: 0,
     no_pay: 0,
     paid: 0,
@@ -123,11 +148,11 @@ function AdminPayments() {
     try {
       if (payment.primaryAction === 'start_payment') {
         const accepted = await confirm({
-          title: 'Iniciar pago',
-          message: `Vas a iniciar el pago de ${formatArs(payment.amounts.sellerPayoutArs)} a ${
-            payment.seller?.fullName ?? 'el vendedor'
-          }. La transferencia todavía no se hace en este paso.`,
-          confirmLabel: 'Iniciar pago',
+          title: 'Preparar transferencia',
+          message: `Vas a preparar la transferencia de ${formatArs(
+            payment.amounts.sellerPayoutArs
+          )} a ${payment.seller?.fullName ?? 'el vendedor'}. Todavía no se mueve dinero.`,
+          confirmLabel: 'Preparar',
         });
 
         if (!accepted) {
@@ -141,11 +166,11 @@ function AdminPayments() {
       if (payment.primaryAction === 'confirm_payment') {
         const operationId = await prompt({
           title: 'Confirmar transferencia',
-          message: `Confirmá solo si ya transferiste ${formatArs(payment.amounts.sellerPayoutArs)} a ${
-            payment.seller?.fullName ?? 'el vendedor'
-          }.`,
+          message: `Confirmá solo si ya transferiste ${formatArs(
+            payment.amounts.sellerPayoutArs
+          )} a ${payment.seller?.fullName ?? 'el vendedor'}.`,
           label: 'ID de operación bancaria',
-          defaultValue: `REVIA-${payment.orderId.slice(0, 8)}`,
+          defaultValue: `REBIA-${payment.orderId.slice(0, 8)}`,
           confirmLabel: 'Continuar',
         });
 
@@ -154,8 +179,8 @@ function AdminPayments() {
         }
 
         const accepted = await confirm({
-          title: 'Confirmar pago',
-          message: 'La venta quedará como pagada y el vendedor verá el comprobante.',
+          title: 'Confirmar transferencia',
+          message: 'La venta quedará como transferida y el vendedor verá el comprobante.',
           confirmLabel: 'Sí, ya transferí',
         });
 
@@ -171,8 +196,8 @@ function AdminPayments() {
 
       if (payment.primaryAction === 'retry_payment') {
         const reason = await prompt({
-          title: 'Reintentar pago',
-          message: 'Indicá por qué se reintenta el pago.',
+          title: 'Reintentar transferencia',
+          message: 'Indicá por qué se reintenta la transferencia.',
           label: 'Motivo',
           multiline: true,
           confirmLabel: 'Reintentar',
@@ -236,40 +261,39 @@ function AdminPayments() {
           </p>
           <h1 className="mt-1 text-2xl font-black tracking-tight text-neutral-900">Pagos</h1>
           <p className="mt-1 text-sm text-neutral-600">
-            Todo lo que hay que pagar, revisar o no pagar, en una sola bandeja.
+            Transferí solo ventas completadas, sin disputa y con la cuenta de cobro lista. Cada caso
+            muestra desde cuándo y hasta cuándo pagar.
           </p>
         </div>
         <p className="text-xs text-neutral-500">
-          {pagination.total} resultado(s) · {counts.ready} listo(s)
+          {counts.ready} para pagar ahora · {counts.all} en total
         </p>
       </header>
 
-      <section className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-6">
+      <section className="grid grid-cols-2 gap-2 lg:grid-cols-4">
         <div className="rounded-2xl border border-teal-200 bg-teal-50 p-3">
-          <p className="text-[10px] font-bold uppercase tracking-wide text-teal-700">Listos</p>
+          <p className="text-[10px] font-bold uppercase tracking-wide text-teal-700">Pagar ahora</p>
           <p className="mt-1 text-xl font-black text-teal-900">{counts.ready}</p>
         </div>
         <div className="rounded-2xl border border-sky-200 bg-sky-50 p-3">
-          <p className="text-[10px] font-bold uppercase tracking-wide text-sky-700">En proceso</p>
+          <p className="text-[10px] font-bold uppercase tracking-wide text-sky-700">
+            Por confirmar
+          </p>
           <p className="mt-1 text-xl font-black text-sky-900">{counts.processing}</p>
+        </div>
+        <div className="rounded-2xl border border-neutral-200 bg-white p-3">
+          <p className="text-[10px] font-bold uppercase tracking-wide text-neutral-400">
+            Esperando
+          </p>
+          <p className="mt-1 text-xl font-black text-neutral-900">{counts.waiting}</p>
         </div>
         <div className="rounded-2xl border border-amber-200 bg-amber-50 p-3">
           <p className="text-[10px] font-bold uppercase tracking-wide text-amber-800">
-            Con atención
+            Revisar / no transferir
           </p>
-          <p className="mt-1 text-xl font-black text-amber-900">{counts.attention}</p>
-        </div>
-        <div className="rounded-2xl border border-red-200 bg-red-50 p-3">
-          <p className="text-[10px] font-bold uppercase tracking-wide text-red-700">No pagar</p>
-          <p className="mt-1 text-xl font-black text-red-800">{counts.no_pay}</p>
-        </div>
-        <div className="rounded-2xl border border-neutral-200 bg-white p-3">
-          <p className="text-[10px] font-bold uppercase tracking-wide text-neutral-400">Pagados</p>
-          <p className="mt-1 text-xl font-black text-neutral-900">{counts.paid}</p>
-        </div>
-        <div className="rounded-2xl border border-neutral-200 bg-white p-3">
-          <p className="text-[10px] font-bold uppercase tracking-wide text-neutral-400">Todos</p>
-          <p className="mt-1 text-xl font-black text-neutral-900">{counts.all}</p>
+          <p className="mt-1 text-xl font-black text-amber-900">
+            {counts.attention + counts.no_pay}
+          </p>
         </div>
       </section>
 
@@ -328,10 +352,16 @@ function AdminPayments() {
       ) : (
         <div className="flex flex-col gap-2">
           {payments.map((payment) => {
-            const sla = slaBadge(payment);
             const actionDisabled =
               payment.primaryAction === 'none' ||
               (payment.primaryAction !== 'open_case' && !isFinance);
+            const from = payableFrom(payment);
+            const showDeadline = deadlineVisible(payment);
+            const showDates = !['no_pagar', 'reembolsado', 'cerrado', 'pagado'].includes(
+              payment.operationalStatus
+            );
+            const overdue = payment.slaState === 'overdue';
+            const dueSoon = payment.slaState === 'due_soon';
 
             return (
               <article
@@ -349,73 +379,54 @@ function AdminPayments() {
                         />
                         {payment.operationalLabel}
                       </span>
-                      <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-[10px] font-semibold text-neutral-500">
-                        {orderStatusLabel(payment.orderStatus)}
-                      </span>
-                      {sla ? (
-                        <span
-                          className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${sla.className}`}
-                        >
-                          {sla.label}
+                      {overdue ? (
+                        <span className="rounded-full bg-red-50 px-2 py-0.5 text-[10px] font-bold text-red-700">
+                          Pago demorado
+                        </span>
+                      ) : null}
+                      {!overdue && dueSoon ? (
+                        <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-bold text-amber-900">
+                          Vence pronto
                         </span>
                       ) : null}
                     </div>
 
-                    <h2 className="mt-2 truncate text-base font-black tracking-tight text-neutral-900">
+                    <p className="mt-2 text-2xl font-black tracking-tight text-neutral-900">
+                      {formatArs(payment.amounts.sellerPayoutArs)}
+                    </p>
+                    <p className="text-xs text-neutral-500">
+                      al vendedor · {payment.seller?.fullName ?? 'Vendedor'}
+                    </p>
+
+                    <h2 className="mt-2 text-base font-black tracking-tight text-neutral-900">
                       {payment.listingTitle}
                     </h2>
-                    <p className="mt-1 text-xs text-neutral-500">
-                      {payment.buyer?.fullName ?? 'Comprador'} →{' '}
-                      {payment.seller?.fullName ?? 'Vendedor'}
-                    </p>
-                    {payment.buyer?.email ? (
-                      <p className="mt-0.5 text-[11px] text-neutral-400">
-                        Comprador: {payment.buyer.email}
-                      </p>
-                    ) : null}
-                    <p className="mt-2 rounded-lg bg-neutral-50 px-2 py-1 text-xs text-neutral-600">
+                    <p className="mt-1 text-xs leading-relaxed text-neutral-600">
                       {payment.explanation}
                     </p>
-                    {payment.claimWindowEndsAt &&
-                    payment.operationalStatus === 'ventana_reclamo' ? (
-                      <p className="mt-1 text-[11px] font-semibold text-sky-800">
-                        Reclamo hasta: {formatDateTime(payment.claimWindowEndsAt)}
-                      </p>
-                    ) : null}
 
-                    <div className="mt-2 grid grid-cols-1 gap-1 text-xs text-neutral-600 sm:grid-cols-2">
-                      <p>
-                        <span className="text-neutral-400">Vendedor recibe:</span>{' '}
-                        <span className="font-bold text-neutral-900">
-                          {formatArs(payment.amounts.sellerPayoutArs)}
-                        </span>
-                      </p>
-                      <p>
-                        <span className="text-neutral-400">Comprador pagó:</span>{' '}
-                        {formatArs(payment.amounts.totalAmountArs)}
-                      </p>
-                      <p>
-                        <span className="text-neutral-400">Cuenta:</span>{' '}
-                        {payment.account
-                          ? `${payment.account.accountFull ?? payment.account.accountMasked} · ${payment.account.holderName}`
-                          : 'Sin cuenta de cobro'}
-                      </p>
-                      <p>
-                        <span className="text-neutral-400">Completada:</span>{' '}
-                        {formatDateTime(payment.completedAt)}
-                      </p>
-                    </div>
-
-                    {payment.blockReasons.length > 0 ? (
-                      <div className="mt-2 flex flex-wrap gap-1.5">
-                        {payment.blockReasons.map((reason) => (
-                          <span
-                            className="rounded-lg bg-amber-50 px-2 py-1 text-[11px] font-semibold text-amber-900"
-                            key={reason.code}
+                    {showDates ? (
+                      <div className="mt-3 grid gap-2 rounded-xl bg-neutral-50 px-3 py-2 text-xs sm:grid-cols-2">
+                        <div>
+                          <p className="text-[10px] font-bold uppercase tracking-wide text-neutral-400">
+                            Se puede pagar desde
+                          </p>
+                          <p className="mt-0.5 font-semibold text-neutral-800">
+                            {from ? formatDateTime(from) : payableHint(payment)}
+                          </p>
+                        </div>
+                        <div>
+                          <p className="text-[10px] font-bold uppercase tracking-wide text-neutral-400">
+                            Pagar antes del
+                          </p>
+                          <p
+                            className={`mt-0.5 font-semibold ${
+                              overdue ? 'text-red-700' : 'text-neutral-800'
+                            }`}
                           >
-                            {reason.label}
-                          </span>
-                        ))}
+                            {showDeadline ? formatDateTime(payment.slaDueAt) : '—'}
+                          </p>
+                        </div>
                       </div>
                     ) : null}
                   </div>
@@ -425,7 +436,7 @@ function AdminPayments() {
                       className="inline-flex items-center justify-center gap-1 rounded-xl border border-neutral-300 px-3 py-2 text-xs font-semibold text-neutral-700 hover:bg-neutral-50"
                       href={`/admin/pagos/${payment.orderId}`}
                     >
-                      Ver caso
+                      Ver detalle
                       <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.75} />
                     </Link>
 
@@ -443,19 +454,19 @@ function AdminPayments() {
                         {payment.primaryAction === 'start_payment' ? (
                           <>
                             <Banknote className="h-3.5 w-3.5" strokeWidth={1.75} />
-                            Iniciar pago
+                            Preparar transferencia
                           </>
                         ) : null}
                         {payment.primaryAction === 'confirm_payment' ? (
                           <>
                             <Wallet className="h-3.5 w-3.5" strokeWidth={1.75} />
-                            Confirmar pago
+                            Confirmar transferencia
                           </>
                         ) : null}
                         {payment.primaryAction === 'retry_payment' ? (
                           <>
                             <Clock3 className="h-3.5 w-3.5" strokeWidth={1.75} />
-                            Reintentar
+                            Reintentar transferencia
                           </>
                         ) : null}
                         {payment.primaryAction === 'notify_seller' ? (

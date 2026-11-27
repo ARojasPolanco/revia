@@ -12,6 +12,7 @@ import { ActionButton, PageHeader } from '@/components/PageHeader';
 import { ProtectedRoute } from '@/components/ProtectedRoute';
 import { VerifiedBadge } from '@/components/VerifiedBadge';
 import { ApiError, apiFetch } from '@/lib/api';
+import { kycRequired } from '@/lib/kyc';
 
 const inputClass =
   'mt-1 w-full rounded-xl border border-neutral-300 bg-white px-3 py-2 text-sm text-neutral-900 outline-none focus:border-teal-600 disabled:bg-neutral-100';
@@ -216,9 +217,11 @@ function SettingsContent() {
     router.replace('/');
   }
 
-  const kycApproved = user?.kycStatus === 'approved';
+  const kycApproved = !kycRequired || user?.kycStatus === 'approved';
   const isStaff = Boolean(user && ['admin', 'moderator', 'support', 'finance'].includes(user.role));
-  const isSeller = Boolean(user && !isStaff && (user.sellerVerified || kycApproved));
+  const isSeller = Boolean(
+    user && !isStaff && (!kycRequired || user.sellerVerified || user.kycStatus === 'approved')
+  );
   const verificationPending = user?.kycStatus === 'pending' || user?.kycStatus === 'manual_review';
 
   return (
@@ -290,10 +293,16 @@ function SettingsContent() {
           <div>
             <dt className="text-xs uppercase tracking-wide text-neutral-400">Identidad</dt>
             <dd>
-              {KYC_LABELS[user?.kycStatus ?? 'not_started'] ?? 'Sin iniciar'}{' '}
-              <Link className="font-semibold text-teal-700" href="/verificacion">
-                Gestionar
-              </Link>
+              {kycRequired ? (
+                <>
+                  {KYC_LABELS[user?.kycStatus ?? 'not_started'] ?? 'Sin iniciar'}{' '}
+                  <Link className="font-semibold text-teal-700" href="/verificacion">
+                    Gestionar
+                  </Link>
+                </>
+              ) : (
+                'No requerida por ahora'
+              )}
             </dd>
           </div>
         </dl>
@@ -328,7 +337,7 @@ function SettingsContent() {
             <p className="mt-3 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
               Primero completá tu{' '}
               <Link className="font-semibold underline" href="/verificacion">
-                Verificación de REVIA
+                Verificación de REBIA
               </Link>
               . Es obligatoria para cobrar.
             </p>
@@ -380,7 +389,7 @@ function SettingsContent() {
                 value={payoutAccount}
                 onChange={(event) => setPayoutAccount(event.target.value)}
                 placeholder={
-                  payoutMethod === 'alias' ? 'Ejemplo: revia.cobros' : '22 dígitos del CBU o CVU'
+                  payoutMethod === 'alias' ? 'Ejemplo: rebia.cobros' : '22 dígitos del CBU o CVU'
                 }
                 inputMode={payoutMethod === 'alias' ? 'text' : 'numeric'}
                 maxLength={payoutMethod === 'alias' ? 20 : 22}
@@ -427,7 +436,7 @@ function SettingsContent() {
           <p className="mt-2 text-sm leading-relaxed text-teal-900">
             {verificationPending
               ? 'Estamos revisando tu identidad. Cuando se apruebe vas a poder publicar y cobrar tus ventas.'
-              : 'Para publicar artículos y cobrar tus ventas necesitás completar la Verificación de REVIA.'}
+              : 'Para publicar artículos y cobrar tus ventas necesitás completar la Verificación de REBIA.'}
           </p>
           <Link
             className="mt-4 inline-flex min-h-11 items-center justify-center rounded-xl bg-teal-700 px-4 text-sm font-semibold text-white hover:bg-teal-800"

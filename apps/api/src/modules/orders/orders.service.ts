@@ -7,6 +7,7 @@ import { AppError } from '../../errors/appError.js';
 import { hashToken } from '../../utils/tokens.js';
 import { toPublicUser, type PublicUser } from '../auth/auth.service.js';
 import { getConfigValues } from '../config/config.service.js';
+import { ensureConversationForParticipants } from '../chat/chat.service.js';
 import { createNotification } from '../notifications/notifications.service.js';
 import {
   releaseCouponForOrder,
@@ -463,6 +464,25 @@ export async function payOrder(userId: string, orderId: string): Promise<OrderVi
   return getOrderView(userId, order.id);
 }
 
+export async function openOrderChat(
+  userId: string,
+  orderId: string
+): Promise<{ conversationId: string }> {
+  const order = await Order.findByPk(orderId);
+
+  if (!order || (order.buyerId !== userId && order.sellerId !== userId)) {
+    throw new AppError('No encontramos esa compra.', 404);
+  }
+
+  const conversation = await ensureConversationForParticipants(
+    order.listingId,
+    order.buyerId,
+    order.sellerId
+  );
+
+  return { conversationId: conversation.id };
+}
+
 export async function getOrderView(userId: string, orderId: string): Promise<OrderView> {
   const order = await Order.findOne({
     where: {
@@ -539,14 +559,14 @@ async function notifyDelivered(order: Order): Promise<void> {
       userId: order.buyerId,
       type: 'order_delivered',
       title: 'Entrega confirmada',
-      body: 'El vendedor confirmó la entrega. Tenés 48 horas para abrir un reclamo.',
+      body: 'El vendedor confirmó la entrega. Revisá el artículo y confirmá la recepción.',
       data: { orderId: order.id, role: 'buyer' },
     }),
     createNotification({
       userId: order.sellerId,
       type: 'order_delivered',
       title: 'Entrega registrada',
-      body: 'Registramos la entrega. Si no hay reclamos, la orden se completa en 48 horas.',
+      body: 'Registramos la entrega. La orden se completa en 48 horas.',
       data: { orderId: order.id, role: 'seller' },
     }),
   ]);
@@ -564,7 +584,7 @@ async function notifyCompleted(
       title: 'Compra completada',
       body: buyerConfirmed
         ? 'Gracias por confirmar la recepción. La compra quedó completada.'
-        : 'Pasaron 48 horas sin reclamos. La compra quedó completada.',
+        : 'La compra quedó completada.',
       data: { orderId: order.id, role: 'buyer' },
     }),
     createNotification({

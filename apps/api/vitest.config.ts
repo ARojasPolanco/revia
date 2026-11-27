@@ -4,6 +4,7 @@ export default defineConfig({
   test: {
     env: {
       NODE_ENV: 'test',
+      KYC_REQUIRED: 'true',
     },
     environment: 'node',
     include: ['src/**/*.test.ts'],

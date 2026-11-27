@@ -3,7 +3,6 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import {
-  BadgeCheck,
   CircleDollarSign,
   Package,
   ReceiptText,
@@ -96,7 +95,7 @@ function AdminDashboard() {
           Panel interno
         </p>
         <h1 className="mt-1 text-2xl font-black tracking-tight text-neutral-900">
-          Resumen de REVIA
+          Resumen de REBIA
         </h1>
         <p className="mt-1 text-sm text-neutral-600">
           Operación, custodia y confianza en Bahía Blanca.
@@ -137,7 +136,7 @@ function AdminDashboard() {
           icon={TrendingUp}
         />
         <KpiCard
-          label="Tasa de REVIA"
+          label="Tasa de REBIA"
           value={metrics ? formatArs(metrics.orders.tasaArs) : '-'}
           hint="Órdenes completadas"
           icon={CircleDollarSign}
@@ -153,12 +152,6 @@ function AdminDashboard() {
           value={metrics ? String(metrics.disputes.open + metrics.disputes.underReview) : '-'}
           hint={metrics ? `${metrics.disputes.open} abiertas` : undefined}
           icon={Scale}
-        />
-        <KpiCard
-          label="Verificaciones"
-          value={metrics ? String(metrics.users.kycManualReview) : '-'}
-          hint={metrics ? `${metrics.users.kycPending} pendientes` : undefined}
-          icon={BadgeCheck}
         />
       </section>
 
@@ -193,15 +186,6 @@ function AdminDashboard() {
               <span className="font-semibold text-neutral-700">Moderación pendiente</span>
               <span className="font-black text-neutral-900">
                 {metrics?.listings.pending ?? '-'}
-              </span>
-            </Link>
-            <Link
-              className="flex items-center justify-between rounded-xl bg-neutral-50 px-3 py-2 hover:bg-neutral-100"
-              href="/admin/verificaciones"
-            >
-              <span className="font-semibold text-neutral-700">KYC manual</span>
-              <span className="font-black text-neutral-900">
-                {metrics?.users.kycManualReview ?? '-'}
               </span>
             </Link>
             <Link

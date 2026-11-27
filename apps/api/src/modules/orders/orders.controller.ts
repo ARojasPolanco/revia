@@ -67,6 +67,15 @@ export const getOrder = catchAsync(async (req: Request, res: Response) => {
   });
 });
 
+export const openChat = catchAsync(async (req: Request, res: Response) => {
+  const result = await ordersService.openOrderChat(req.user!.id, parseId(req.params.id));
+
+  res.status(200).json({
+    status: 'success',
+    ...result,
+  });
+});
+
 export const payOrder = catchAsync(async (req: Request, res: Response) => {
   const order = await ordersService.payOrder(req.user!.id, parseId(req.params.id));
 

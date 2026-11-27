@@ -134,7 +134,7 @@ function OffersContent() {
             Ir al catálogo
           </ActionLink>
         }
-        description="Negociá el precio dentro de REVIA."
+        description="Negociá el precio dentro de REBIA."
         title="Ofertas"
       />
 

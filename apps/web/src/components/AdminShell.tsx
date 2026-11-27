@@ -5,7 +5,6 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import {
   Archive,
-  BadgeCheck,
   Banknote,
   LayoutDashboard,
   LogOut,
@@ -44,12 +43,6 @@ const links = [
     icon: Archive,
   },
   { href: '/admin/usuarios', label: 'Usuarios', roles: ['admin'], icon: Users },
-  {
-    href: '/admin/verificaciones',
-    label: 'Verificaciones',
-    roles: ['admin', 'support'],
-    icon: BadgeCheck,
-  },
   {
     href: '/admin/pedidos',
     label: 'Pedidos',
@@ -116,7 +109,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
             className="mt-4 inline-flex rounded-xl bg-teal-700 px-4 py-2 text-sm font-semibold text-white hover:bg-teal-800"
             href="/"
           >
-            Volver a REVIA
+            Volver a REBIA
           </Link>
         </div>
       </main>

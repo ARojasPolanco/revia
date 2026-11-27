@@ -1,7 +1,7 @@
 import { buildOrderTotals, calculateTasaArs } from '@revia/shared';
 import { describe, expect, it } from 'vitest';
 
-describe('Tasa de REVIA', () => {
+describe('Tasa de REBIA', () => {
   it('calcula 7% + 500 sobre 20.000', () => {
     expect(calculateTasaArs(20_000)).toBe(1_900);
   });

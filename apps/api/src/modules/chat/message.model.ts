@@ -10,7 +10,8 @@ import { sequelize } from '../../config/database.js';
 export class Message extends Model<InferAttributes<Message>, InferCreationAttributes<Message>> {
   declare id: CreationOptional<string>;
   declare conversationId: string;
-  declare senderId: string;
+  declare senderId: CreationOptional<string | null>;
+  declare isSystem: CreationOptional<boolean>;
   declare body: string;
   declare flaggedContact: CreationOptional<boolean>;
   declare flaggedReasons: CreationOptional<string[]>;
@@ -32,7 +33,12 @@ Message.init(
     },
     senderId: {
       type: DataTypes.UUID,
+      allowNull: true,
+    },
+    isSystem: {
+      type: DataTypes.BOOLEAN,
       allowNull: false,
+      defaultValue: false,
     },
     body: {
       type: DataTypes.TEXT,

@@ -10,6 +10,27 @@ import {
   type Payout,
 } from '@/lib/payouts';
 
+function payoutTiming(payout: Payout): string {
+  if (payout.status === 'paid' && payout.paidAt) {
+    return `Cobrado el ${formatDateTime(payout.paidAt)}`;
+  }
+  if (payout.status === 'processing') {
+    const processingEvent = payout.events.find((event) => event.type === 'payout_processing');
+
+    return processingEvent
+      ? `Iniciada el ${formatDateTime(processingEvent.createdAt)} · Esperando confirmación`
+      : 'Esperando confirmación';
+  }
+  if (payout.status === 'failed') {
+    return 'No se pudo transferir';
+  }
+  if (payout.blockReasonLabel) {
+    return `Fecha límite: ${formatDateTime(payout.slaDueAt)}`;
+  }
+
+  return `Se transfiere antes del ${formatDateTime(payout.slaDueAt)}`;
+}
+
 export function PayoutCard({ payout }: { payout: Payout }) {
   const [downloading, setDownloading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -34,7 +55,7 @@ export function PayoutCard({ payout }: { payout: Payout }) {
         <div>
           <p className="text-sm font-bold text-neutral-900">{payout.order.title}</p>
           <p className="text-xs text-neutral-500">
-            Completada: {formatDateTime(payout.order.completedAt)}
+            Venta completada: {formatDateTime(payout.order.completedAt)}
           </p>
         </div>
         <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-xs font-semibold text-neutral-600">
@@ -44,11 +65,7 @@ export function PayoutCard({ payout }: { payout: Payout }) {
 
       <div className="flex flex-wrap items-end justify-between gap-2">
         <p className="text-2xl font-black text-neutral-900">{formatArs(payout.amountArs)}</p>
-        <p className="text-xs text-neutral-500">
-          {payout.status === 'paid' && payout.paidAt
-            ? `Pagado: ${formatDateTime(payout.paidAt)}`
-            : `SLA: ${formatDateTime(payout.slaDueAt)}`}
-        </p>
+        <p className="text-xs text-neutral-500">{payoutTiming(payout)}</p>
       </div>
 
       {payout.blockReasonLabel ? (
@@ -82,11 +99,11 @@ export function PayoutCard({ payout }: { payout: Payout }) {
           </button>
         ) : (
           <p className="text-[11px] text-neutral-400">
-            El comprobante estará disponible cuando se pague.
+            El comprobante estará disponible cuando se transfiera.
           </p>
         )}
         {payout.operationId ? (
-          <p className="text-[11px] text-neutral-500">Operación: {payout.operationId}</p>
+          <p className="text-[11px] text-neutral-500">Nº de operación: {payout.operationId}</p>
         ) : null}
       </div>
 

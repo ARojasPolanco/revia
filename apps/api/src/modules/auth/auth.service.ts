@@ -15,7 +15,6 @@ import { AppError } from '../../errors/appError.js';
 import { sendPasswordResetEmail, sendVerificationEmail } from '../notifications/email.service.js';
 import { safeRedirectPath } from '../../utils/safeRedirect.js';
 import { generateToken, hashToken } from '../../utils/tokens.js';
-import { verifyHcaptcha } from '../../utils/hcaptcha.js';
 import { AuthIdentity } from './authIdentity.model.js';
 import { EmailVerificationToken } from './emailVerificationToken.model.js';
 import { PasswordResetToken } from './passwordResetToken.model.js';
@@ -76,7 +75,7 @@ function calculateAge(birthDate: string): number {
 
 function assertAdult(birthDate: string): void {
   if (calculateAge(birthDate) < 18) {
-    throw new AppError('Tenés que ser mayor de 18 años para usar REVIA', 422);
+    throw new AppError('Tenés que ser mayor de 18 años para usar REBIA', 422);
   }
 }
 
@@ -153,7 +152,6 @@ export async function register(input: RegisterInput): Promise<{
   verificationToken: string;
 }> {
   assertAdult(input.birthDate);
-  await verifyHcaptcha(input.hcaptchaToken);
 
   const existing = await User.findOne({
     where: { email: input.email, isDeleted: false },
@@ -377,7 +375,7 @@ export async function loginWithGoogle(profile: GoogleProfile): Promise<{
       user = await User.create({
         email: profile.email,
         passwordHash: null,
-        fullName: profile.name?.trim() || profile.email.split('@')[0] || 'Usuario REVIA',
+        fullName: profile.name?.trim() || profile.email.split('@')[0] || 'Usuario REBIA',
         birthDate: null,
         role: 'user',
         emailVerified: profile.emailVerified,

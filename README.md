@@ -1,8 +1,8 @@
-# REVIA
+# REBIA
 
-Marketplace C2C de artículos de segunda mano entre particulares de **Bahía Blanca, Argentina**. El comprador paga una **Tasa de REVIA** (7% + $500 ARS) que cubre reembolsos, procesamiento y mantenimiento. El vendedor paga 0%.
+Marketplace C2C de artículos de segunda mano entre particulares de **Bahía Blanca, Argentina**. El comprador paga una **Tasa de REBIA** (7% + $500 ARS) que cubre reembolsos, procesamiento y mantenimiento. El vendedor paga 0%.
 
-El dinero queda en custodia de REVIA hasta que el comprador confirma la entrega (o vencen 48 horas sin reclamo) y luego se transfiere manualmente al vendedor. El MVP es local, sin logística integrada, con entrega coordinada en la plataforma, código de 6 dígitos, disputas con SLA de 72 horas y reseñas bidireccionales.
+El dinero queda en custodia de REBIA hasta que el comprador confirma la entrega (o vencen 48 horas sin reclamo) y luego se transfiere manualmente al vendedor. El MVP es local, sin logística integrada, con entrega coordinada en la plataforma, código de 6 dígitos, disputas con SLA de 72 horas y reseñas bidireccionales.
 
 ## Estado
 
@@ -103,29 +103,29 @@ npm run dev:all
 
 ## Scripts previstos
 
-| Comando                   | Descripción                                               |
-| ------------------------- | --------------------------------------------------------- |
-| `npm run docker:up`       | Levanta PostgreSQL en `localhost:5433`.                   |
-| `npm run docker:down`     | Baja los contenedores.                                    |
-| `npm run docker:app`      | Levanta PostgreSQL + API + web en Docker.                 |
-| `npm run dev`             | API en desarrollo.                                        |
-| `npm run dev:web`         | Next.js en desarrollo.                                    |
-| `npm run dev:free`        | Libera 3000/3001/4000 del proyecto y limpia `.next`.      |
-| `npm run dev:all`         | Libera puertos y levanta API + web juntos.                |
-| `npm run build`           | Build de API y web.                                       |
-| `npm run lint`            | ESLint.                                                   |
-| `npm run test`            | Tests de API.                                             |
-| `npm run test:web`        | Tests de web.                                             |
-| `npm run seed`            | Seed de desarrollo.                                       |
-| `npm run seed:dev`        | Crea usuarios demo para probar las pantallas protegidas.  |
-| `npm run seed:categories` | Siembra la taxonomía de 8 rubros y sus atributos.         |
-| `npm run seed:admin`      | Crea admin inicial.                                       |
-| `npm run seed:payments`   | Crea casos demo de pagos, disputa y reembolso.            |
-| `npm run talo:smoke`      | Crea y simula un pago de $100 en Talo Sandbox.            |
-| `npm run smoke:fase5-6`   | Flujo real oferta → pago sandbox → entrega → completada.  |
-| `npm run smoke:fase7`     | Procesa, paga y descarga un payout pendiente.             |
-| `npm run email:test`      | Envía verificación, reset y disputa de prueba por Resend. |
-| `npm run r2:smoke`        | Sube, lee y borra una imagen de prueba en R2.             |
+| Comando                   | Descripción                                                   |
+| ------------------------- | ------------------------------------------------------------- |
+| `npm run docker:up`       | Levanta PostgreSQL en `localhost:5433`.                       |
+| `npm run docker:down`     | Baja los contenedores.                                        |
+| `npm run docker:app`      | Levanta PostgreSQL + API + web en Docker.                     |
+| `npm run dev`             | API en desarrollo.                                            |
+| `npm run dev:web`         | Next.js en desarrollo.                                        |
+| `npm run dev:free`        | Libera 3000/3001/4000 del proyecto y limpia `.next`.          |
+| `npm run dev:all`         | Libera puertos y levanta API + web juntos.                    |
+| `npm run build`           | Build de API y web.                                           |
+| `npm run lint`            | ESLint.                                                       |
+| `npm run test`            | Tests de API.                                                 |
+| `npm run test:web`        | Tests de web.                                                 |
+| `npm run seed`            | Seed de desarrollo.                                           |
+| `npm run seed:dev`        | Crea usuarios demo para probar las pantallas protegidas.      |
+| `npm run seed:categories` | Siembra la taxonomía de 9 rubros y sus atributos.             |
+| `npm run seed:admin`      | Crea o promueve el admin de `ADMIN_EMAIL` y `ADMIN_PASSWORD`. |
+| `npm run seed:payments`   | Crea casos demo de pagos, disputa y reembolso.                |
+| `npm run talo:smoke`      | Crea y simula un pago de $100 en Talo Sandbox.                |
+| `npm run smoke:fase5-6`   | Flujo real oferta → pago sandbox → entrega → completada.      |
+| `npm run smoke:fase7`     | Procesa, paga y descarga un payout pendiente.                 |
+| `npm run email:test`      | Envía verificación, reset y disputa de prueba por Resend.     |
+| `npm run r2:smoke`        | Sube, lee y borra una imagen de prueba en R2.                 |
 
 Los scripts definitivos se ajustan en la Fase 0.
 
@@ -140,14 +140,16 @@ Los scripts definitivos se ajustan en la Fase 0.
 
 Después de `npm run migrate`, ejecutá `npm run seed:dev`. Contraseña para todos: `revia12345`.
 
-| Email                  | Qué permite probar                                                             |
-| ---------------------- | ------------------------------------------------------------------------------ |
-| `demo@revia.test`      | Cuenta verificada sin KYC: `/configuracion` y flujo de `/verificacion`.        |
-| `pendiente@revia.test` | Onboarding pendiente: `/completar-perfil`.                                     |
-| `vendedor@revia.test`  | KYC aprobado y perfil verificado simulado: publicar, gestionar fotos y cobrar. |
-| `admin@revia.test`     | Moderación en `/admin/publicaciones`.                                          |
+| Email                  | Qué permite probar                                                      |
+| ---------------------- | ----------------------------------------------------------------------- |
+| `demo@revia.test`      | Cuenta verificada sin KYC: `/configuracion` y flujo de `/verificacion`. |
+| `pendiente@revia.test` | Onboarding pendiente: `/completar-perfil`.                              |
+| `vendedor@revia.test`  | Perfil verificado simulado: publicar, gestionar fotos y cobrar.         |
+| `admin@revia.test`     | Moderación en `/admin/publicaciones`.                                   |
 
 `seed:dev` también crea **3 publicaciones demo activas** con las imágenes de `apps/web/public` (`/1.jpeg`, `/2.jpeg`, `/3.jpg`) para probar catálogo, detalle, feed y favoritos con fotos reales.
+
+Si preferís un admin propio, configurá `ADMIN_EMAIL` y `ADMIN_PASSWORD` en `apps/api/.env` y ejecutá `npm run seed:admin`. El comando crea la cuenta o promueve una existente y actualiza su contraseña.
 
 Con las cinco variables `R2_*` cargadas, las fotos de publicaciones, avatares y evidencia de disputas se suben a Cloudflare R2; sin ellas (o en `NODE_ENV=test`) se guardan localmente en `apps/api/uploads/`. `R2_PUBLIC_URL` usa el subdominio `r2.dev` en desarrollo y debe apuntar al dominio propio/CDN en producción. Ver `docs/ARCHITECTURE.md` §7.
 
@@ -169,8 +171,6 @@ GOOGLE_CLIENT_SECRET=
 GOOGLE_CALLBACK_URL=http://localhost:4000/api/v1/auth/google/callback
 RESEND_API_KEY=
 EMAIL_FROM=
-HCAPTCHA_SECRET=
-HCAPTCHA_ENABLED=false
 R2_ACCOUNT_ID=
 R2_ACCESS_KEY_ID=
 R2_SECRET_ACCESS_KEY=
@@ -181,6 +181,7 @@ TALO_CLIENT_ID=
 TALO_CLIENT_SECRET=
 TALO_API_URL=https://sandbox-api.talo.com.ar
 TALO_WEBHOOK_SECRET=
+KYC_REQUIRED=false
 DIDIT_API_KEY=
 DIDIT_WEBHOOK_SECRET=
 DIDIT_API_URL=https://verification.didit.me
@@ -198,7 +199,7 @@ ADMIN_PASSWORD=
 
 ```env
 NEXT_PUBLIC_API_URL=http://localhost:4000/api/v1
-NEXT_PUBLIC_HCAPTCHA_SITE_KEY=
+NEXT_PUBLIC_KYC_REQUIRED=false
 ```
 
 Nunca commitear `.env` ni claves reales.
@@ -210,9 +211,9 @@ Nunca commitear `.env` ni claves reales.
 - **Ofertas:** -30% máximo, 24 h, pago 24 h, no vinculantes ni reservan.
 - **Entrega:** retiro ($0), punto medio ($2.200) o Uber/Didi por chat.
 - **Reclamo:** 48 h desde la entrega; sin reclamo, se completa y habilita payout.
-- **Payout:** manual, 48–72 h hábiles, costo de REVIA.
+- **Payout:** manual, 48–72 h hábiles, costo de REBIA.
 - **Reembolso:** dinero con Tasa o cupón sin Tasa (90 días).
-- **KYC:** obligatorio para publicar y cobrar.
+- **KYC:** integrado con Didit y desactivado temporalmente (`KYC_REQUIRED=false`). Los registros se purgaron y el panel admin ya no muestra estados de verificación.
 - **Proveedores:** Talo y Didit son internos; nunca se muestran al usuario.
 
 ## Deploy
@@ -224,6 +225,8 @@ Nunca commitear `.env` ni claves reales.
 | PostgreSQL | Neon                                                    |
 | Fotos      | Cloudflare R2                                           |
 | Webhooks   | `https://api.<dominio>/api/v1/webhooks/talo` y `/didit` |
+
+El paso a paso, las variables de entorno de cada plataforma y el checklist de DNS/Google/Resend están en `docs/PRODUCTION.md`.
 
 Render free duerme tras inactividad y puede perder webhooks/cron; para producción se recomienda Render Starter o un keep-alive. Ver `docs/DECISIONS.md` (D-027).
 

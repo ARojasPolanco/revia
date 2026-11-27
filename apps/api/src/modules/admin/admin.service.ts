@@ -1,7 +1,5 @@
 import { Op, QueryTypes, type Includeable, type WhereOptions } from 'sequelize';
 import { sequelize } from '../../config/database.js';
-import { logger } from '../../config/logger.js';
-import { createTaloRefund } from '../../config/talo.js';
 import { AppError } from '../../errors/appError.js';
 import { resolveManualKyc } from '../kyc/kyc.service.js';
 import { KycVerification } from '../kyc/kycVerification.model.js';
@@ -15,7 +13,6 @@ import { OrderEvent } from '../orders/orderEvent.model.js';
 import { Payment } from '../payments/payment.model.js';
 import { Refund } from '../payments/refund.model.js';
 import { Payout } from '../payouts/payout.model.js';
-import { voidPayoutForOrder } from '../payouts/payoutRecords.service.js';
 import { sendPushToUser } from '../push/push.service.js';
 import { Dispute } from '../disputes/dispute.model.js';
 import { User } from '../users/user.model.js';
@@ -25,7 +22,6 @@ import type {
   AdminOrdersQuery,
   AdminUsersQuery,
   BroadcastNotificationInput,
-  RefundOrderInput,
   UpdateAdminUserInput,
 } from './admin.schema.js';
 
@@ -573,7 +569,7 @@ export async function updateAdminUser(
     void mailService.sendSuspensionEmail({
       to: user.email,
       name: user.fullName,
-      reason: input.reason ?? 'Incumplimiento de las condiciones de REVIA.',
+      reason: input.reason ?? 'Incumplimiento de las condiciones de REBIA.',
     });
   }
 
@@ -582,7 +578,7 @@ export async function updateAdminUser(
       userId: user.id,
       type: 'account_reactivated',
       title: 'Tu cuenta fue reactivada',
-      body: 'Ya podés volver a usar REVIA.',
+      body: 'Ya podés volver a usar REBIA.',
     });
   }
 
@@ -817,167 +813,6 @@ export async function getAdminOrderDetail(orderId: string): Promise<AdminOrderDe
       createdAt: event.createdAt,
     })),
   };
-}
-
-export async function refundAdminOrder(
-  actorId: string,
-  orderId: string,
-  input: RefundOrderInput,
-  context: { ip?: string | null; userAgent?: string | null }
-): Promise<{
-  orderId: string;
-  refundId: string;
-  amountArs: number;
-  refundType: 'FULL' | 'PARTIAL';
-}> {
-  const order = await Order.findByPk(orderId);
-  const payment = await Payment.findOne({
-    where: { orderId, status: 'SUCCESS' },
-    order: [['createdAt', 'DESC']],
-  });
-
-  if (!order) {
-    throw new AppError('No encontramos esa orden.', 404);
-  }
-
-  if (!payment) {
-    throw new AppError('No encontramos un pago acreditado para reembolsar.', 409);
-  }
-
-  if (['refunded', 'cancelled', 'expired', 'paid_out', 'disputed'].includes(order.status)) {
-    throw new AppError(
-      order.status === 'disputed'
-        ? 'Resolvé la disputa pendiente desde la bandeja de disputas.'
-        : 'Esta orden no se puede reembolsar en su estado actual.',
-      409
-    );
-  }
-
-  const pendingRefund = await Refund.findOne({
-    where: { paymentId: payment.id, status: 'PENDING' },
-  });
-
-  if (pendingRefund) {
-    throw new AppError('Ya hay un reembolso pendiente para esta orden.', 409);
-  }
-
-  const amountArs = input.amountArs ?? order.totalAmountArs;
-
-  if (!Number.isInteger(amountArs) || amountArs <= 0 || amountArs > order.totalAmountArs) {
-    throw new AppError('El monto del reembolso no es válido.', 422);
-  }
-
-  const refundType = amountArs === order.totalAmountArs ? 'FULL' : 'PARTIAL';
-
-  if (refundType === 'PARTIAL' && ['completed', 'payout_pending'].includes(order.status)) {
-    throw new AppError(
-      'Para reembolsos parciales después de completar la orden, abrí una disputa.',
-      409
-    );
-  }
-
-  let taloPayment;
-
-  try {
-    taloPayment = await createTaloRefund(
-      payment.providerPaymentId,
-      refundType === 'FULL' ? { type: 'FULL' } : { type: 'PARTIAL', amountArs }
-    );
-  } catch (error) {
-    logger.error('No se pudo crear el reembolso administrativo en Talo', {
-      orderId,
-      error: error instanceof Error ? error.message : String(error),
-    });
-    throw new AppError('No pudimos iniciar el reembolso. Intentá nuevamente.', 503);
-  }
-
-  const taloRefund = taloPayment.refunds?.[taloPayment.refunds.length - 1];
-
-  if (!taloRefund) {
-    throw new AppError('El proveedor no devolvió el reembolso creado.', 503);
-  }
-
-  const refund = await sequelize.transaction(async (transaction) => {
-    const lockedOrder = await Order.findByPk(orderId, {
-      transaction,
-      lock: transaction.LOCK.UPDATE,
-    });
-
-    if (!lockedOrder) {
-      throw new AppError('No encontramos esa orden.', 404);
-    }
-
-    if (['refunded', 'cancelled', 'expired', 'paid_out', 'disputed'].includes(lockedOrder.status)) {
-      throw new AppError('La orden cambió de estado. Actualizá la pantalla.', 409);
-    }
-
-    const created = await Refund.create(
-      {
-        orderId,
-        paymentId: payment.id,
-        providerRefundId: taloRefund.refund_id,
-        refundType,
-        amountArs,
-        currency: 'ARS',
-        status: taloRefund.refund_status,
-        reason: input.reason,
-        requestedBy: actorId,
-      },
-      { transaction }
-    );
-
-    if (refundType === 'FULL') {
-      await lockedOrder.update({ status: 'refunded' }, { transaction });
-    }
-
-    await OrderEvent.create(
-      {
-        orderId,
-        type: 'order_refunded',
-        actorId,
-        data: { amountArs, refundType, reason: input.reason },
-      },
-      { transaction }
-    );
-
-    return created;
-  });
-
-  if (refundType === 'FULL') {
-    await voidPayoutForOrder(orderId, 'refund_pending', actorId, 'admin_refund');
-  }
-
-  await createNotification({
-    userId: order.buyerId,
-    type: 'order_refunded',
-    title: 'Reembolso procesado',
-    body:
-      refundType === 'FULL'
-        ? 'Se procesó el reembolso total de tu compra.'
-        : `Se procesó un reembolso parcial de ${amountArs} ARS.`,
-    data: { orderId, url: `/compras/${orderId}` },
-  });
-
-  await createNotification({
-    userId: order.sellerId,
-    type: 'order_refunded',
-    title: 'Reembolso en una venta',
-    body: `Se procesó un reembolso de ${amountArs} ARS en la venta "${order.listingTitleSnapshot}".`,
-    data: { orderId, url: `/ventas/${orderId}` },
-  });
-
-  await recordAudit({
-    actorId,
-    action: 'order.refunded',
-    entityType: 'order',
-    entityId: orderId,
-    summary: `Reembolsó ${amountArs} ARS de la orden ${order.listingTitleSnapshot}.`,
-    data: { amountArs, refundType, reason: input.reason, refundId: refund.id },
-    ip: context.ip,
-    userAgent: context.userAgent,
-  });
-
-  return { orderId, refundId: refund.id, amountArs, refundType };
 }
 
 export async function broadcastAdminNotification(

@@ -10,7 +10,7 @@ import {
 } from '@revia/shared';
 import {
   protect,
-  requireKycApproved,
+  requireKycIfEnabled,
   requireOnboardingCompleted,
   requireVerifiedEmail,
   restrictTo,
@@ -36,7 +36,7 @@ listingsRouter.post(
   '/',
   protect,
   requireVerifiedEmail,
-  requireKycApproved,
+  requireKycIfEnabled,
   requireOnboardingCompleted,
   validateBody(createListingSchema),
   controller.createListing
@@ -46,7 +46,7 @@ listingsRouter.patch(
   '/:id',
   protect,
   requireVerifiedEmail,
-  requireKycApproved,
+  requireKycIfEnabled,
   requireOnboardingCompleted,
   validateBody(updateListingSchema),
   controller.updateListing
@@ -56,7 +56,7 @@ listingsRouter.post(
   '/:id/photos',
   protect,
   requireVerifiedEmail,
-  requireKycApproved,
+  requireKycIfEnabled,
   requireOnboardingCompleted,
   uploadRateLimit,
   listingPhotosUpload.array('photos', 10),
@@ -67,7 +67,7 @@ listingsRouter.delete(
   '/:id/photos/:photoId',
   protect,
   requireVerifiedEmail,
-  requireKycApproved,
+  requireKycIfEnabled,
   requireOnboardingCompleted,
   controller.deletePhoto
 );
@@ -76,7 +76,7 @@ listingsRouter.post(
   '/:id/submit',
   protect,
   requireVerifiedEmail,
-  requireKycApproved,
+  requireKycIfEnabled,
   requireOnboardingCompleted,
   controller.submitListing
 );

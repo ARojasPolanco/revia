@@ -32,7 +32,15 @@ export const adminOrdersQuerySchema = z
   })
   .strict();
 
-export const PAYMENT_TABS = ['ready', 'processing', 'attention', 'no_pay', 'paid', 'all'] as const;
+export const PAYMENT_TABS = [
+  'ready',
+  'processing',
+  'waiting',
+  'attention',
+  'no_pay',
+  'paid',
+  'all',
+] as const;
 
 export const adminPaymentsQuerySchema = z
   .object({
@@ -90,13 +98,6 @@ export const reviewKycSchema = z
     message: 'Indicá el motivo del rechazo.',
   });
 
-export const refundOrderSchema = z
-  .object({
-    amountArs: z.number().int().min(1).optional(),
-    reason: z.string().trim().min(5).max(500),
-  })
-  .strict();
-
 export const broadcastNotificationSchema = z
   .object({
     audience: z.enum(['all', 'buyers', 'sellers', 'role']),
@@ -126,5 +127,4 @@ export type RetryPaymentInput = z.infer<typeof retryPaymentSchema>;
 export type AdminAuditQuery = z.infer<typeof adminAuditQuerySchema>;
 export type UpdateAdminUserInput = z.infer<typeof updateAdminUserSchema>;
 export type ReviewKycInput = z.infer<typeof reviewKycSchema>;
-export type RefundOrderInput = z.infer<typeof refundOrderSchema>;
 export type BroadcastNotificationInput = z.infer<typeof broadcastNotificationSchema>;

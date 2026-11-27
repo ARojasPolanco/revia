@@ -4,12 +4,19 @@ import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { DeliveryCodeForm } from '@/components/DeliveryCodeForm';
+import { OrderChatButton } from '@/components/OrderChatButton';
 import { OrderReviews } from '@/components/OrderReviews';
 import { OrderTimeline } from '@/components/OrderTimeline';
 import { ProtectedRoute } from '@/components/ProtectedRoute';
 import { ApiError, apiFetch } from '@/lib/api';
 import { DELIVERY_LABELS, formatArs } from '@/lib/listings';
-import { formatDateTime, formatRemaining, orderStatusLabel, type Order } from '@/lib/orders';
+import {
+  formatDateTime,
+  formatRemaining,
+  orderStatusLabel,
+  paymentStatusLabel,
+  type Order,
+} from '@/lib/orders';
 
 function SaleDetailContent() {
   const params = useParams<{ id: string }>();
@@ -133,8 +140,11 @@ function SaleDetailContent() {
             Comprador
           </p>
           <p className="mt-1 text-sm font-bold text-neutral-900">
-            {order.buyer?.fullName ?? 'Comprador de REVIA'}
+            {order.buyer?.fullName ?? 'Comprador de REBIA'}
           </p>
+          <div className="mt-2">
+            <OrderChatButton orderId={order.id} label="Contactar comprador" />
+          </div>
         </div>
 
         <dl className="grid gap-2 text-sm text-neutral-600">
@@ -149,14 +159,14 @@ function SaleDetailContent() {
             </div>
           ) : null}
           <div className="flex justify-between gap-4 border-t border-neutral-200 pt-2 text-base">
-            <dt className="font-bold text-neutral-900">Tu payout</dt>
+            <dt className="font-bold text-neutral-900">Tu cobro</dt>
             <dd className="font-black text-neutral-900">{formatArs(order.sellerPayoutArs)}</dd>
           </div>
         </dl>
 
         {order.payment ? (
           <p className="text-xs text-neutral-500">
-            Estado del pago: <strong className="text-neutral-700">{order.payment.status}</strong>
+            {paymentStatusLabel(order.payment.status)}
             {order.paidAt ? ` · ${formatDateTime(order.paidAt)}` : ''}
           </p>
         ) : (
@@ -194,8 +204,8 @@ function SaleDetailContent() {
       {['paid', 'handover_pending'].includes(order.status) ? (
         <>
           <p className="rounded-2xl border border-teal-200 bg-teal-50 p-5 text-sm text-teal-900">
-            El comprador pagó. Coordiná la entrega y pedile el código de 6 dígitos cuando la
-            concretes.
+            El comprador pagó. Coordiná la entrega por el chat y, cuando tengas el artículo en mano,
+            pedile el código de 6 dígitos. El código es privado: te lo muestra en persona.
           </p>
           <DeliveryCodeForm orderId={order.id} onValidated={() => void load()} />
           {order.actions.canMarkHandover ? (
@@ -214,17 +224,21 @@ function SaleDetailContent() {
       {order.status === 'delivered' ? (
         <p className="rounded-2xl border border-neutral-200 bg-white p-5 text-sm text-neutral-600 shadow-sm">
           Entrega validada. La orden se completa automáticamente en{' '}
-          <strong className="text-neutral-900">{formatRemaining(order.claimWindowEndsAt)}</strong>{' '}
-          si el comprador no abre un reclamo.
+          <strong className="text-neutral-900">{formatRemaining(order.claimWindowEndsAt)}</strong>.
         </p>
       ) : null}
 
       {order.status === 'completed' ? (
-        <p className="rounded-2xl border border-teal-200 bg-teal-50 p-5 text-sm text-teal-900">
-          Venta completada el {formatDateTime(order.completedAt)}. Tu payout de{' '}
-          <strong>{formatArs(order.sellerPayoutArs)}</strong> se procesa dentro de las próximas
-          48-72 horas hábiles.
-        </p>
+        <div className="rounded-2xl border border-teal-200 bg-teal-50 p-5 text-sm text-teal-900">
+          <p>
+            Venta completada el {formatDateTime(order.completedAt)}. Tu cobro de{' '}
+            <strong>{formatArs(order.sellerPayoutArs)}</strong> se transfiere antes del plazo
+            máximo.
+          </p>
+          <Link className="mt-2 inline-block font-semibold underline" href="/cobros">
+            Ver estado del cobro
+          </Link>
+        </div>
       ) : null}
 
       {['cancelled', 'expired', 'refunded'].includes(order.status) ? (

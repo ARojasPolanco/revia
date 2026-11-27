@@ -73,7 +73,7 @@ export function OrderReviews({ orderId }: { orderId: string }) {
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <p className="text-sm font-bold text-neutral-900">
-                  {review.author?.fullName ?? 'Usuario de REVIA'}
+                  {review.author?.fullName ?? 'Usuario de REBIA'}
                 </p>
                 <Stars rating={review.rating} />
               </div>

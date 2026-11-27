@@ -1,4 +1,7 @@
+'use client';
+
 import Link from 'next/link';
+import { motion, useReducedMotion } from 'motion/react';
 import { DELIVERY_LABELS, formatArs } from '@/lib/listings';
 import { buyerOrderStatusLabel, formatDateTime, orderStatusLabel, type Order } from '@/lib/orders';
 
@@ -19,7 +22,7 @@ function nextStepLabel(order: Order): string {
       return 'Ver código de entrega';
     }
     if (order.status === 'delivered') {
-      return 'Confirmar recepción o reclamar';
+      return 'Confirmar recepción';
     }
     if (order.status === 'disputed') {
       return 'Ver disputa';
@@ -40,22 +43,27 @@ function nextStepLabel(order: Order): string {
     return 'Validar código de entrega';
   }
   if (order.status === 'delivered') {
-    return 'Esperando fin del reclamo';
+    return 'Esperando el plazo de 48 h';
   }
   if (order.status === 'disputed') {
     return 'Ver disputa';
   }
   if (order.status === 'completed') {
-    return 'Payout pendiente';
+    return 'Cobro pendiente';
   }
   return 'Ver detalle';
 }
 
 export function OrderCard({ order, href }: Props) {
   const counterpart = order.role === 'buyer' ? order.seller : order.buyer;
+  const reduceMotion = useReducedMotion();
 
   return (
-    <article className="flex flex-col gap-3 rounded-2xl border border-neutral-200 bg-white p-4 shadow-sm sm:flex-row">
+    <motion.article
+      className="flex flex-col gap-3 rounded-2xl border border-neutral-200 bg-white p-4 shadow-sm sm:flex-row"
+      transition={{ type: 'spring', stiffness: 380, damping: 28 }}
+      whileHover={reduceMotion ? undefined : { y: -2 }}
+    >
       <Link className="shrink-0" href={href}>
         {order.listing.photoUrl ? (
           <img
@@ -99,6 +107,6 @@ export function OrderCard({ order, href }: Props) {
           {nextStepLabel(order)} →
         </Link>
       </div>
-    </article>
+    </motion.article>
   );
 }

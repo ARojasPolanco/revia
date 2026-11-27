@@ -293,22 +293,6 @@ export function getAdminOrder(id: string): Promise<{ order: AdminOrderDetail }> 
   return apiFetch(`/admin/orders/${id}`);
 }
 
-export function refundAdminOrder(
-  id: string,
-  input: { amountArs?: number; reason: string }
-): Promise<{
-  orderId: string;
-  refundId: string;
-  amountArs: number;
-  refundType: string;
-  message: string;
-}> {
-  return apiFetch(`/admin/orders/${id}/refund`, {
-    method: 'POST',
-    body: JSON.stringify(input),
-  });
-}
-
 export function getAdminConfig(): Promise<{
   readOnly: boolean;
   values: Record<string, number>;
@@ -340,7 +324,8 @@ export function getAdminAuditLogs(params: {
 }): Promise<{ logs: AdminAuditLog[]; pagination: Pagination }> {
   return apiFetch(`/admin/audit-logs${queryString(params)}`);
 }
-export type PaymentTab = 'ready' | 'processing' | 'attention' | 'no_pay' | 'paid' | 'all';
+export type PaymentTab =
+  'ready' | 'processing' | 'waiting' | 'attention' | 'no_pay' | 'paid' | 'all';
 export type PaymentSeverity = 'green' | 'yellow' | 'red' | 'blue' | 'gray';
 export type PaymentAction =
   'start_payment' | 'confirm_payment' | 'retry_payment' | 'notify_seller' | 'open_case' | 'none';
@@ -433,7 +418,6 @@ export interface PaymentPermissions {
   canConfirmPayment: boolean;
   canRetryPayment: boolean;
   canNotifySeller: boolean;
-  canRefund: boolean;
   canResolveDispute: boolean;
 }
 

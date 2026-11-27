@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
-import { ArrowLeft, Banknote, CircleAlert, Clock3, Wallet } from 'lucide-react';
+import { ArrowLeft, Banknote, Check, CircleAlert, Clock3, Copy, Wallet } from 'lucide-react';
 import { ProtectedRoute } from '@/components/ProtectedRoute';
 import { useAuth } from '@/components/AuthProvider';
 import { useDialog } from '@/components/DialogProvider';
@@ -12,7 +12,6 @@ import {
   confirmAdminPayment,
   getAdminPayment,
   notifyPaymentSeller,
-  refundAdminOrder,
   resolveAdminDispute,
   retryAdminPayment,
   startAdminPayment,
@@ -31,6 +30,22 @@ const severityStyles: Record<PaymentSeverity, string> = {
   gray: 'border-neutral-200 bg-neutral-50 text-neutral-600',
 };
 
+function paymentStatusLabel(status: string | null | undefined): string {
+  if (!status) {
+    return 'Sin pago';
+  }
+
+  const labels: Record<string, string> = {
+    SUCCESS: 'Acreditado',
+    PENDING: 'Pendiente',
+    FAILED: 'Fallido',
+    REFUNDED: 'Reembolsado',
+    CANCELLED: 'Cancelado',
+  };
+
+  return labels[status.toUpperCase()] ?? status;
+}
+
 function AdminPaymentDetailPage() {
   const params = useParams<{ orderId: string }>();
   const { user } = useAuth();
@@ -40,8 +55,7 @@ function AdminPaymentDetailPage() {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [refundAmount, setRefundAmount] = useState('');
-  const [refundReason, setRefundReason] = useState('');
+  const [copied, setCopied] = useState(false);
 
   const orderedId = params?.orderId;
   const allowed = user ? ['admin', 'finance', 'support'].includes(user.role) : false;
@@ -57,7 +71,6 @@ function AdminPaymentDetailPage() {
     try {
       const result = await getAdminPayment(orderedId);
       setPayment(result.payment);
-      setRefundAmount(String(result.payment.amounts.totalAmountArs));
     } catch (caught) {
       setError(caught instanceof ApiError ? caught.message : 'No pudimos cargar el pago.');
     } finally {
@@ -86,17 +99,33 @@ function AdminPaymentDetailPage() {
     }
   }
 
+  async function copyAccount() {
+    const value = payment?.account?.accountFull ?? payment?.account?.accountMasked;
+
+    if (!value) {
+      return;
+    }
+
+    try {
+      await navigator.clipboard.writeText(value);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 2000);
+    } catch {
+      setCopied(false);
+    }
+  }
+
   async function startPayment() {
     if (!payment) {
       return;
     }
 
     const accepted = await confirm({
-      title: 'Iniciar pago',
-      message: `Vas a iniciar el pago de ${formatArs(payment.amounts.sellerPayoutArs)} a ${
-        payment.seller?.fullName ?? 'el vendedor'
-      }. Esto todavía no transfiere el dinero.`,
-      confirmLabel: 'Iniciar pago',
+      title: 'Preparar transferencia',
+      message: `Vas a preparar la transferencia de ${formatArs(
+        payment.amounts.sellerPayoutArs
+      )} a ${payment.seller?.fullName ?? 'el vendedor'}. Todavía no se mueve dinero.`,
+      confirmLabel: 'Preparar',
     });
 
     if (!accepted) {
@@ -115,7 +144,7 @@ function AdminPaymentDetailPage() {
       title: 'Confirmar transferencia',
       message: `Confirmá solo si ya transferiste ${formatArs(payment.amounts.sellerPayoutArs)}.`,
       label: 'ID de operación bancaria',
-      defaultValue: `REVIA-${payment.orderId.slice(0, 8)}`,
+      defaultValue: `REBIA-${payment.orderId.slice(0, 8)}`,
       confirmLabel: 'Continuar',
     });
 
@@ -124,8 +153,8 @@ function AdminPaymentDetailPage() {
     }
 
     const accepted = await confirm({
-      title: 'Confirmar pago',
-      message: 'La venta quedará como pagada y el vendedor verá el comprobante.',
+      title: 'Confirmar transferencia',
+      message: 'La venta quedará como transferida y el vendedor verá el comprobante.',
       confirmLabel: 'Sí, ya transferí',
     });
 
@@ -142,8 +171,8 @@ function AdminPaymentDetailPage() {
     }
 
     const reason = await prompt({
-      title: 'Reintentar pago',
-      message: 'Indicá por qué se reintenta el pago.',
+      title: 'Reintentar transferencia',
+      message: 'Indicá por qué se reintenta la transferencia.',
       label: 'Motivo',
       multiline: true,
       confirmLabel: 'Reintentar',
@@ -218,44 +247,6 @@ function AdminPaymentDetailPage() {
     });
   }
 
-  async function refund() {
-    if (!payment) {
-      return;
-    }
-
-    const parsedAmount = Number(refundAmount);
-
-    if (!Number.isInteger(parsedAmount) || parsedAmount <= 0) {
-      setError('Ingresá un monto válido.');
-      return;
-    }
-
-    if (refundReason.trim().length < 5) {
-      setError('Indicá un motivo de al menos 5 caracteres.');
-      return;
-    }
-
-    const accepted = await confirm({
-      title: 'Reembolsar comprador',
-      message: `Se devolverán ${formatArs(parsedAmount)} al comprador por el pago original.`,
-      confirmLabel: 'Reembolsar',
-      tone: 'danger',
-    });
-
-    if (!accepted) {
-      return;
-    }
-
-    await run(async () => {
-      const result = await refundAdminOrder(payment.orderId, {
-        amountArs: parsedAmount === payment.amounts.totalAmountArs ? undefined : parsedAmount,
-        reason: refundReason.trim(),
-      });
-      setRefundReason('');
-      return { message: result.message };
-    });
-  }
-
   if (!allowed) {
     return (
       <section className="rounded-2xl border border-neutral-200 bg-white p-6">
@@ -284,6 +275,8 @@ function AdminPaymentDetailPage() {
   if (!payment) {
     return null;
   }
+
+  const transferDone = Boolean(payment.payout?.paidAt);
 
   return (
     <div className="flex flex-col gap-4">
@@ -324,26 +317,102 @@ function AdminPaymentDetailPage() {
       ) : null}
 
       <section className="rounded-2xl border border-neutral-200 bg-white p-4 shadow-sm">
-        <p className="text-sm font-bold text-neutral-900">Siguiente paso</p>
-        <p className="mt-1 text-sm text-neutral-600">{payment.explanation}</p>
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <p className="text-sm font-bold text-neutral-900">Pago al vendedor</p>
+            <p className="mt-1 text-sm leading-relaxed text-neutral-600">{payment.explanation}</p>
+          </div>
+          <span
+            className={`inline-flex w-fit items-center rounded-full border px-2.5 py-1 text-[11px] font-bold ${severityStyles[payment.severity]}`}
+          >
+            {payment.operationalLabel}
+          </span>
+        </div>
+
         {payment.claimWindowEndsAt && payment.operationalStatus === 'ventana_reclamo' ? (
-          <p className="mt-1 text-xs font-semibold text-sky-800">
-            Reclamo hasta: {formatDateTime(payment.claimWindowEndsAt)}
+          <p className="mt-2 text-xs font-semibold text-sky-800">
+            Se puede pagar desde: {formatDateTime(payment.claimWindowEndsAt)}
+          </p>
+        ) : null}
+        {payment.payout && !transferDone ? (
+          <p className="mt-1 text-xs font-semibold text-neutral-600">
+            Pagar antes del: {formatDateTime(payment.payout.slaDueAt)}
           </p>
         ) : null}
 
         {payment.blockReasons.length > 0 ? (
-          <div className="mt-3 flex flex-wrap gap-1.5">
-            {payment.blockReasons.map((reason) => (
-              <span
-                className="rounded-lg bg-amber-50 px-2 py-1 text-[11px] font-semibold text-amber-900"
-                key={reason.code}
-              >
-                {reason.label}
-              </span>
-            ))}
+          <div className="mt-3 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">
+            <p className="font-bold">No transfieras todavía</p>
+            <p className="mt-1">{payment.blockReasons.map((reason) => reason.label).join(' ')}</p>
           </div>
         ) : null}
+
+        <ol className="mt-4 grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
+          <li className="rounded-xl border border-neutral-200 bg-neutral-50 p-3">
+            <span className="flex h-6 w-6 items-center justify-center rounded-full bg-neutral-200 text-[11px] font-black text-neutral-700">
+              1
+            </span>
+            <p className="mt-2 text-xs font-bold text-neutral-900">Venta completada</p>
+            <p className="mt-0.5 text-[11px] text-neutral-500">
+              {payment.completedAt ? formatDateTime(payment.completedAt) : 'Pendiente'}
+            </p>
+          </li>
+          <li className="rounded-xl border border-neutral-200 bg-neutral-50 p-3">
+            <span className="flex h-6 w-6 items-center justify-center rounded-full bg-neutral-200 text-[11px] font-black text-neutral-700">
+              2
+            </span>
+            <p className="mt-2 text-xs font-bold text-neutral-900">Preparar transferencia</p>
+            <p className="mt-0.5 text-[11px] text-neutral-500">
+              {payment.payout && payment.payout.status !== 'pending' ? 'Preparada' : 'Pendiente'}
+            </p>
+          </li>
+          <li className="rounded-xl border border-neutral-200 bg-neutral-50 p-3">
+            <span className="flex h-6 w-6 items-center justify-center rounded-full bg-neutral-200 text-[11px] font-black text-neutral-700">
+              3
+            </span>
+            <p className="mt-2 text-xs font-bold text-neutral-900">Transferir</p>
+            <p className="mt-0.5 text-sm font-black text-neutral-900">
+              {formatArs(payment.amounts.sellerPayoutArs)}
+            </p>
+            {transferDone ? (
+              <p className="mt-1 text-[11px] font-semibold text-teal-800">Transferido</p>
+            ) : payment.account ? (
+              <div className="mt-1">
+                <p className="break-all text-[11px] font-semibold text-neutral-700">
+                  {payment.account.accountFull ?? payment.account.accountMasked}
+                </p>
+                <p className="text-[11px] text-neutral-500">{payment.account.holderName}</p>
+                {payment.account.accountFull ? (
+                  <button
+                    className="mt-1 inline-flex items-center gap-1 text-[11px] font-semibold text-teal-700 hover:text-teal-800"
+                    type="button"
+                    onClick={() => void copyAccount()}
+                  >
+                    {copied ? (
+                      <Check aria-hidden="true" size={12} strokeWidth={2} />
+                    ) : (
+                      <Copy aria-hidden="true" size={12} strokeWidth={2} />
+                    )}
+                    {copied ? 'Copiado' : 'Copiar dato'}
+                  </button>
+                ) : null}
+              </div>
+            ) : (
+              <p className="mt-1 text-[11px] font-semibold text-amber-800">Sin cuenta de cobro</p>
+            )}
+          </li>
+          <li className="rounded-xl border border-neutral-200 bg-neutral-50 p-3">
+            <span className="flex h-6 w-6 items-center justify-center rounded-full bg-neutral-200 text-[11px] font-black text-neutral-700">
+              4
+            </span>
+            <p className="mt-2 text-xs font-bold text-neutral-900">Confirmar transferencia</p>
+            <p className="mt-0.5 text-[11px] text-neutral-500">
+              {payment.payout?.paidAt
+                ? `Confirmada ${formatDateTime(payment.payout.paidAt)}`
+                : 'Pendiente'}
+            </p>
+          </li>
+        </ol>
 
         <div className="mt-4 flex flex-wrap gap-2">
           {payment.permissions.canStartPayment ? (
@@ -354,7 +423,7 @@ function AdminPaymentDetailPage() {
               onClick={() => void startPayment()}
             >
               <Banknote className="mr-1 inline h-3.5 w-3.5" strokeWidth={1.75} />
-              Iniciar pago
+              Preparar transferencia
             </button>
           ) : null}
           {payment.permissions.canConfirmPayment ? (
@@ -376,7 +445,7 @@ function AdminPaymentDetailPage() {
               onClick={() => void retryPayment()}
             >
               <Clock3 className="mr-1 inline h-3.5 w-3.5" strokeWidth={1.75} />
-              Reintentar pago
+              Reintentar transferencia
             </button>
           ) : null}
           {payment.permissions.canNotifySeller ? (
@@ -407,7 +476,7 @@ function AdminPaymentDetailPage() {
           </p>
         </div>
         <div className="rounded-2xl border border-neutral-200 bg-white p-4">
-          <p className="text-[11px] uppercase tracking-wide text-neutral-400">Tasa REVIA</p>
+          <p className="text-[11px] uppercase tracking-wide text-neutral-400">Tasa REBIA</p>
           <p className="mt-1 text-xl font-black text-neutral-900">
             {formatArs(payment.amounts.tasaAmountArs)}
           </p>
@@ -422,7 +491,7 @@ function AdminPaymentDetailPage() {
 
       <section className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <div className="rounded-2xl border border-neutral-200 bg-white p-4 shadow-sm">
-          <h2 className="text-sm font-bold text-neutral-900">Partes y cuenta</h2>
+          <h2 className="text-sm font-bold text-neutral-900">Partes</h2>
           <div className="mt-3 flex flex-col gap-2 text-sm text-neutral-600">
             <p>
               <span className="text-neutral-400">Comprador:</span>{' '}
@@ -438,31 +507,21 @@ function AdminPaymentDetailPage() {
               </span>{' '}
               <span className="text-xs">{payment.seller?.email}</span>
             </p>
-            <p>
-              <span className="text-neutral-400">Cuenta:</span>{' '}
-              {payment.account
-                ? `${payment.account.accountFull ?? payment.account.accountMasked} · ${
-                    payment.account.holderName
-                  }`
-                : 'Sin cuenta de cobro'}
-            </p>
-            <p>
-              <span className="text-neutral-400">Titular:</span>{' '}
-              {payment.account?.holderMatchesKyc ? 'Coincide con KYC' : 'Revisar'}
-            </p>
           </div>
         </div>
 
         <div className="rounded-2xl border border-neutral-200 bg-white p-4 shadow-sm">
-          <h2 className="text-sm font-bold text-neutral-900">Pago del comprador y transferencia</h2>
+          <h2 className="text-sm font-bold text-neutral-900">Detalle del pago</h2>
           <div className="mt-3 flex flex-col gap-1 text-sm text-neutral-600">
-            <p>Pago original: {payment.payment?.status ?? 'Sin pago'}</p>
-            {payment.payment ? <p>Monto: {formatArs(payment.payment.amountArs)}</p> : null}
+            <p>Pago del comprador: {paymentStatusLabel(payment.payment?.status)}</p>
+            {payment.payment ? <p>Monto pagado: {formatArs(payment.payment.amountArs)}</p> : null}
             <p>
               Transferencia:{' '}
               {payment.payout ? payoutStatusLabel(payment.payout.status) : 'Sin transferencia'}
             </p>
-            {payment.payout ? <p>Fecha límite: {formatDateTime(payment.payout.slaDueAt)}</p> : null}
+            {payment.payout ? (
+              <p>Pagar antes del: {formatDateTime(payment.payout.slaDueAt)}</p>
+            ) : null}
             {payment.payout?.blockReasonLabel ? (
               <p>Bloqueo: {payment.payout.blockReasonLabel}</p>
             ) : null}
@@ -539,34 +598,9 @@ function AdminPaymentDetailPage() {
             </div>
           )}
 
-          {payment.permissions.canRefund ? (
-            <div className="mt-4 flex flex-col gap-2 border-t border-neutral-100 pt-4">
-              <h3 className="text-xs font-bold uppercase tracking-wide text-neutral-400">
-                Devolver dinero
-              </h3>
-              <input
-                className="rounded-xl border border-neutral-300 px-3 py-2 text-sm"
-                inputMode="numeric"
-                placeholder="Monto ARS"
-                value={refundAmount}
-                onChange={(event) => setRefundAmount(event.target.value)}
-              />
-              <textarea
-                className="min-h-20 rounded-xl border border-neutral-300 px-3 py-2 text-sm"
-                placeholder="Motivo del reembolso"
-                value={refundReason}
-                onChange={(event) => setRefundReason(event.target.value)}
-              />
-              <button
-                className="rounded-xl border border-red-200 px-3 py-2 text-sm font-semibold text-red-700 hover:bg-red-50 disabled:opacity-50"
-                disabled={busy}
-                type="button"
-                onClick={() => void refund()}
-              >
-                Reembolsar al comprador
-              </button>
-            </div>
-          ) : null}
+          <p className="mt-3 text-[11px] leading-relaxed text-neutral-500">
+            Los reembolsos se gestionan desde la disputa correspondiente.
+          </p>
         </div>
 
         <div className="rounded-2xl border border-neutral-200 bg-white p-4 shadow-sm">

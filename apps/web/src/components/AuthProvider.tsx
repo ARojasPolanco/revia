@@ -11,7 +11,7 @@ import {
 } from 'react';
 import type { ReactNode } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
-import { ApiError, apiFetch, REVIA_UNAUTHORIZED_EVENT } from '@/lib/api';
+import { ApiError, apiFetch, REBIA_UNAUTHORIZED_EVENT } from '@/lib/api';
 import { isAuthPath } from '@/lib/navigation';
 
 export interface SessionUser {
@@ -77,10 +77,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       router.replace(`/ingresar?next=${encodeURIComponent(next)}&expired=1`);
     }
 
-    window.addEventListener(REVIA_UNAUTHORIZED_EVENT, handleUnauthorized);
+    window.addEventListener(REBIA_UNAUTHORIZED_EVENT, handleUnauthorized);
 
     return () => {
-      window.removeEventListener(REVIA_UNAUTHORIZED_EVENT, handleUnauthorized);
+      window.removeEventListener(REBIA_UNAUTHORIZED_EVENT, handleUnauthorized);
     };
   }, [router]);
 

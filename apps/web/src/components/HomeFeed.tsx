@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { Loader2 } from 'lucide-react';
 import { useAuth } from '@/components/AuthProvider';
 import { ListingCard } from '@/components/ListingCard';
+import { Stagger, StaggerItem } from '@/components/Motion';
 import { ApiError, apiFetch } from '@/lib/api';
 import type { Listing } from '@/lib/listings';
 
@@ -134,11 +135,13 @@ export function HomeFeed() {
           </div>
 
           {following.length > 0 ? (
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <Stagger className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
               {following.map((listing) => (
-                <ListingCard key={listing.id} listing={listing} />
+                <StaggerItem key={listing.id}>
+                  <ListingCard listing={listing} />
+                </StaggerItem>
               ))}
-            </div>
+            </Stagger>
           ) : (
             <p className="rounded-2xl border border-neutral-200 bg-white p-5 text-sm text-neutral-600">
               Seguí vendedores para ver sus novedades acá.
@@ -184,11 +187,13 @@ export function HomeFeed() {
         ) : null}
 
         {recommended.length > 0 ? (
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <Stagger className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {recommended.map((listing) => (
-              <ListingCard key={listing.id} listing={listing} />
+              <StaggerItem key={listing.id}>
+                <ListingCard listing={listing} />
+              </StaggerItem>
             ))}
-          </div>
+          </Stagger>
         ) : null}
 
         {!initialLoading && recommended.length > 0 && hasMore ? (

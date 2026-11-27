@@ -6,55 +6,12 @@ import { ActionButton, PageHeader } from '@/components/PageHeader';
 import { ProtectedRoute } from '@/components/ProtectedRoute';
 import { PushSettings } from '@/components/PushSettings';
 import { ApiError, apiFetch } from '@/lib/api';
-import type { NotificationItem } from '@/lib/notifications';
-
-function notificationHref(notification: NotificationItem): string {
-  const conversationId = notification.data.conversationId;
-  const listingId = notification.data.listingId;
-  const orderId = notification.data.orderId;
-  const role = notification.data.role;
-
-  if (notification.type === 'new_message' && typeof conversationId === 'string') {
-    return `/chat/${conversationId}`;
-  }
-
-  if (notification.type.startsWith('offer_')) {
-    return '/ofertas';
-  }
-
-  if (notification.type.startsWith('listing_')) {
-    return listingId ? '/mis-publicaciones' : '/mis-publicaciones';
-  }
-
-  if (notification.type.startsWith('payout_')) {
-    return '/cobros';
-  }
-
-  if (notification.type.startsWith('dispute_')) {
-    const disputeId = notification.data.disputeId;
-    return typeof disputeId === 'string' ? `/disputas/${disputeId}` : '/disputas';
-  }
-
-  if (notification.type === 'review_received' && typeof orderId === 'string') {
-    return role === 'seller' ? `/ventas/${orderId}` : `/compras/${orderId}`;
-  }
-
-  if (
-    notification.type.startsWith('payment_') ||
-    notification.type.startsWith('order_') ||
-    notification.type.startsWith('delivery_') ||
-    notification.type.startsWith('seller_')
-  ) {
-    const base = role === 'seller' ? '/ventas' : '/compras';
-    return typeof orderId === 'string' ? `${base}/${orderId}` : base;
-  }
-
-  if (notification.type.startsWith('kyc_')) {
-    return '/verificacion';
-  }
-
-  return '/';
-}
+import {
+  broadcastNotificationsChanged,
+  NOTIFICATIONS_CHANGED_EVENT,
+  notificationHref,
+  type NotificationItem,
+} from '@/lib/notifications';
 
 function NotificationsContent() {
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
@@ -84,13 +41,23 @@ function NotificationsContent() {
     void load();
   }, [load]);
 
+  useEffect(() => {
+    function onChange() {
+      void load();
+    }
+
+    window.addEventListener(NOTIFICATIONS_CHANGED_EVENT, onChange);
+
+    return () => window.removeEventListener(NOTIFICATIONS_CHANGED_EVENT, onChange);
+  }, [load]);
+
   async function markAllRead() {
     setBusy(true);
     setError(null);
 
     try {
       await apiFetch('/notifications/read-all', { method: 'POST' });
-      await load();
+      broadcastNotificationsChanged();
     } catch (caught) {
       setError(caught instanceof ApiError ? caught.message : 'No se pudieron marcar como leídas');
     } finally {
@@ -101,7 +68,7 @@ function NotificationsContent() {
   async function markRead(id: string) {
     try {
       await apiFetch(`/notifications/${id}/read`, { method: 'POST' });
-      await load();
+      broadcastNotificationsChanged();
     } catch (caught) {
       setError(caught instanceof ApiError ? caught.message : 'No se pudo marcar la notificación');
     }

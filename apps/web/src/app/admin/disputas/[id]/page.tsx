@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
-import { ArrowLeft, Mail, ShieldCheck, UserRound } from 'lucide-react';
+import { ArrowLeft, Mail, UserRound } from 'lucide-react';
 import { ProtectedRoute } from '@/components/ProtectedRoute';
 import { useAuth } from '@/components/AuthProvider';
 import { useDialog } from '@/components/DialogProvider';
@@ -294,10 +294,6 @@ function AdminDisputeDetailContent() {
                 <p className="mt-1 flex items-center gap-1 truncate text-xs text-neutral-600">
                   <Mail className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} />
                   {profile.email}
-                </p>
-                <p className="mt-1 flex items-center gap-1 text-[11px] text-neutral-500">
-                  <ShieldCheck className="h-3.5 w-3.5" strokeWidth={1.75} />
-                  KYC: {profile.kycStatus}
                 </p>
                 <p className="mt-1 text-[11px] text-neutral-400">
                   Alta: {formatDateTime(profile.createdAt)}

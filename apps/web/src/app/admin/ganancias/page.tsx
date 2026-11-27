@@ -38,7 +38,7 @@ function EarningsContent() {
       <main className="mx-auto flex min-h-screen w-full max-w-md flex-col justify-center gap-4 px-5 py-12">
         <h1 className="text-2xl font-black tracking-tight text-neutral-900">Sin permisos</h1>
         <p className="text-sm text-neutral-600">
-          Esta sección es solo para finanzas y administración de REVIA.
+          Esta sección es solo para finanzas y administración de REBIA.
         </p>
         <Link className="text-sm font-semibold text-teal-700" href="/">
           Volver al inicio
@@ -50,7 +50,7 @@ function EarningsContent() {
   return (
     <main className="mx-auto flex min-h-screen w-full max-w-5xl flex-col gap-6 px-5 py-12">
       <PageHeader
-        description="Tasas de REVIA reconocidas sobre ventas completadas."
+        description="Tasas de REBIA reconocidas sobre ventas completadas."
         title="Ganancias"
       />
 

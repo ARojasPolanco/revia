@@ -5,7 +5,6 @@ import * as controller from './admin.controller.js';
 import {
   broadcastNotificationSchema,
   confirmPaymentSchema,
-  refundOrderSchema,
   retryPaymentSchema,
   reviewKycSchema,
   updateAdminUserSchema,
@@ -65,12 +64,6 @@ adminRouter.post(
 
 adminRouter.get('/orders', restrictTo('admin', 'support', 'finance'), controller.listOrders);
 adminRouter.get('/orders/:id', restrictTo('admin', 'support', 'finance'), controller.getOrder);
-adminRouter.post(
-  '/orders/:id/refund',
-  restrictTo('admin', 'finance'),
-  validateBody(refundOrderSchema),
-  controller.refundOrder
-);
 
 adminRouter.post(
   '/notifications/broadcast',

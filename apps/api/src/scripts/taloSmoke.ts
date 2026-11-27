@@ -25,7 +25,7 @@ async function main(): Promise<void> {
   const payment = await createTaloPayment({
     amountArs,
     externalId: `SMOKE-${Date.now()}`,
-    motive: 'Smoke test REVIA',
+    motive: 'Smoke test REBIA',
     redirectUrl: `${envs.APP_URL}/compras/smoke`,
   });
 

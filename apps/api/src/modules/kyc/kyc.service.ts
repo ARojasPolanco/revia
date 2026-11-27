@@ -1,5 +1,5 @@
 import { uuidSchema } from '@revia/shared';
-import { isProduction } from '../../config/envs.js';
+import { envs, isProduction } from '../../config/envs.js';
 import { AppError } from '../../errors/appError.js';
 import { mailService } from '../notifications/email.service.js';
 import { createNotification } from '../notifications/notifications.service.js';
@@ -58,6 +58,10 @@ export async function startSession(userId: string): Promise<{
   url?: string;
   sessionId?: string;
 }> {
+  if (!envs.KYC_REQUIRED) {
+    throw new AppError('La verificación de identidad no está habilitada por ahora.', 409);
+  }
+
   const user = await getUserOrFail(userId);
   const existing = await getLatestVerification(userId);
 
@@ -182,7 +186,7 @@ async function applyStatus(input: {
         userId: user.id,
         type: 'kyc_approved',
         title: 'Verificación aprobada',
-        body: 'Tu Verificación de REVIA fue aprobada. Ya podés publicar y cobrar.',
+        body: 'Tu Verificación de REBIA fue aprobada. Ya podés publicar y cobrar.',
       });
       void mailService.sendKycApprovedEmail({ to: user.email, name: user.fullName });
     } else if (input.status === 'rejected') {
@@ -202,7 +206,7 @@ async function applyStatus(input: {
         userId: user.id,
         type: 'kyc_manual_review',
         title: 'Verificación en revisión',
-        body: 'Tu Verificación de REVIA quedó en revisión manual.',
+        body: 'Tu Verificación de REBIA quedó en revisión manual.',
       });
       void mailService.sendKycManualReviewEmail({ to: user.email, name: user.fullName });
     }

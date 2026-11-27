@@ -1,4 +1,4 @@
-# TASK.md — REVIA
+# TASK.md — REBIA
 
 Tablero vivo del proyecto. Se actualiza al empezar y al terminar cada tarea. Si algo no está acá, no está planificado.
 
@@ -6,7 +6,7 @@ Tablero vivo del proyecto. Se actualiza al empezar y al terminar cada tarea. Si 
 
 - **Fase:** Fase 10 y Fase 10.5 implementadas en local (admin, métricas, pagos unificados, configuración solo lectura y auditoría). Pendiente smoke push de Fase 9 en Android/desktop/iOS. La siguiente es la Fase 11.
 - **Repo:** `REVIA-fullstack`, rama `dev`, con Fase 0 en `main` y Fases 1-10 + 10.5 en `dev`.
-- **Alcance:** MVP C2C local en Bahía Blanca, ARS, Tasa de REVIA 7% + $500, custodia y payouts manuales.
+- **Alcance:** MVP C2C local en Bahía Blanca, ARS, Tasa de REBIA 7% + $500, custodia y payouts manuales.
 - **Documentos creados:** `AGENTS.md`, `TASK.md`, `docs/SPEC.md`, `docs/ARCHITECTURE.md`, `docs/API.md`, `docs/DECISIONS.md`, `docs/PAYMENTS-OPS.md`, `README.md`.
 - **Decisiones abiertas:** ninguna sobre Pagos; D-056 a D-058 implementadas y configuración en solo lectura.
 - **Riesgo principal:** operación manual de payouts y dependencia de Talo (solo transferencia).
@@ -15,7 +15,7 @@ Tablero vivo del proyecto. Se actualiza al empezar y al terminar cada tarea. Si 
 ## Ajustes visuales en curso (2026-11-10)
 
 - Header global con navegación desktop y menú lateral mobile abierto desde la derecha, con controles de 44 px.
-- Home diferenciado: visitante, comprador, vendedor verificado y equipo REVIA; `Ingresar` se oculta al detectar sesión.
+- Home diferenciado: visitante, comprador, vendedor verificado y equipo REBIA; `Ingresar` se oculta al detectar sesión.
 - Header simplificado: logo, buscador, ingreso/cuenta, Vender ahora y ayuda; la navegación secundaria vive en el menú de cuenta.
 - Con sesión iniciada se priorizan chat y notificaciones con íconos; el acceso a cuenta usa engranaje de ajustes y no muestra el email.
 - Header por rol: vendedor con `Publicar` y `Mis publicaciones` visibles; comprador con chat, notificaciones y menú de compras.
@@ -24,7 +24,7 @@ Tablero vivo del proyecto. Se actualiza al empezar y al terminar cada tarea. Si 
 - Admin/staff: home sin feed de productos ni categorías; muestra accesos a las áreas de trabajo según su rol.
 - Menú de cuenta admin solo con áreas internas; se agregó `/admin/ganancias` con tasas históricas, del mes y últimas comisiones.
 - Cobros del vendedor aceptan **alias** o CBU/CVU; finanzas ve el dato completo (con copiar) en la cola de payouts, mientras el vendedor sigue viendo la versión enmascarada.
-- Comprador: "Empezar a vender" lleva a verificación de identidad; el home ya no muestra el aviso permanente de KYC.
+- Con `KYC_REQUIRED=false`, publicar y cobrar no exigen verificación de identidad; Didit queda integrado y listo para reactivarse.
 - Home con scroll infinito sobre `/listings` paginado, deduplicación, spinner de carga inicial y de siguientes páginas, y reintento ante error.
 - Identidad visual aplicada: isotipo de cintas planas en header/footer, favicon/PWA y metadatos con teal, menta y tinta.
 - Categorías globales bajo el header: mega-menú al hover en desktop (íconos + subcategorías) y pills directas en mobile.
@@ -40,6 +40,20 @@ Tablero vivo del proyecto. Se actualiza al empezar y al terminar cada tarea. Si 
 - Flujo de compra: login vuelve a la publicación, compra bloqueada con guía si falta email/perfil, confirmación previa y próximo paso visible en compras/ventas.
 - Placeholders de `Quiénes somos`, `FAQ`, `Términos`, `Privacidad` y `Cookies`.
 - Controles de overflow horizontal y estilos base para botones oscuros.
+- Movimiento sutil con `motion`: entradas y listas escalonadas, menús y paneles desplegables, y microinteracciones en tarjetas, respetando `prefers-reduced-motion`.
+- Taxonomía: “Electrodomésticos” pasó a rubro propio (heladeras, lavado, cocinas, lavavajillas, climatización y otros) y “Electrónica” quedó separada.
+- Login, registro y recuperación de contraseña incluyen un botón de ojo para mostrar u ocultar la contraseña.
+- `seed:admin` crea o promueve el admin definido por `ADMIN_EMAIL` y `ADMIN_PASSWORD`; antes era un stub sin implementación.
+- KYC retirado del panel admin: sin badges, filtros ni cola manual. Los registros se purgaron con la migración `016_purge_kyc_records` y `users.kyc_status` quedó en `not_started`.
+- Admin y staff van directo a `/admin` al iniciar sesión; el home dejó de mostrar el panel informativo de áreas de trabajo.
+- Se eliminó el “Reembolso manual” de pedidos y pagos, junto con su endpoint. Los reembolsos de dinero solo se crean al resolver una disputa.
+- Pagos al vendedor reorganizados: bandeja con Pagar ahora / Por confirmar / Esperando / Revisar, fechas “desde” y “pagar antes del”, acciones “Preparar/Confirmar transferencia” y detalle con paso a paso y datos para copiar.
+- El vendedor ve “¿Cuándo cobro?”, fecha límite concreta y estados en lenguaje simple; se quitó “payout” y “SLA” de su vista.
+- La cobertura de la compra se explica en un solo lugar: la caja “Compra protegida” de la publicación y la tarjeta “¿Necesitás ayuda con esta compra?” en la compra entregada. Se quitaron las menciones a inconvenientes del home, listados, notificaciones y flujo de cobro del vendedor. “Disputa” se mantiene como nombre formal del canal de soporte.
+- hCaptcha retirado del MVP: sin widget, sin campo `hcaptchaToken`, sin variables `HCAPTCHA_*`. El registro queda protegido por rate limit y verificación de email.
+- Chat de entrega por orden: botón “Contactar vendedor/comprador” en compras y ventas, `POST /me/orders/:id/chat`, y mensaje de sistema de REBIA al confirmar el pago para coordinar la entrega. El mensaje es neutral (sin código ni plazos); el comprador ve la explicación del código privado en un modal y el vendedor ve la ventana de 48 h solo en su vista y sus notificaciones.
+- Preparación de deploy documentada en `docs/PRODUCTION.md`: Neon, Render, Vercel, DNS en Hostinger, Google OAuth, Resend, R2, VAPID y checklist de smoke test. Pendiente ejecutar el despliegue y cargar las variables reales.
+- Campana del header con popover de notificaciones: últimas 6, contador de no leídas y “Ver todas”. Al abrir el panel se marcan como leídas al estilo Facebook (actualización optimista y persistencia).
 - Pendiente: revisión visual manual en mobile/desktop y definición de la paleta final.
 
 ## Leyenda
@@ -53,15 +67,15 @@ Tablero vivo del proyecto. Se actualiza al empezar y al terminar cada tarea. Si 
 
 - [x] Relevar modelo de negocio estilo Vinted.
 - [x] Cerrar alcance del MVP C2C local.
-- [x] Cerrar estructura de la Tasa de REVIA (7% + $500).
+- [x] Cerrar estructura de la Tasa de REBIA (7% + $500).
 - [x] Cerrar modalidades de entrega sin logística integrada.
 - [x] Investigar Talo (transferencia, CVU/alias, webhooks, reembolsos).
-- [x] Decidir custodia en cuenta de REVIA y payouts manuales.
+- [x] Decidir custodia en cuenta de REBIA y payouts manuales.
 - [x] Decidir KYC con Didit (plan gratuito).
 - [x] Cerrar regateo (-30%, 24 h, no vinculante).
 - [x] Cerrar política de devoluciones y reembolsos.
 - [x] Cerrar reseñas, follows, feed y chat.
-- [x] Definir taxonomía de 8 rubros.
+- [x] Definir taxonomía de 9 rubros.
 - [x] Crear `AGENTS.md`.
 - [x] Crear `TASK.md`.
 - [x] Crear `docs/SPEC.md`.
@@ -80,7 +94,7 @@ Tablero vivo del proyecto. Se actualiza al empezar y al terminar cada tarea. Si 
 - PostgreSQL 16 en Docker (`localhost:5433`) con base `revia` y `revia_test`.
 - Verificación: `npm run build`, `npm run build:web`, `npm run lint`, `npm run test` (6 tests) y `/health` 200.
 - Imágenes `Dockerfile.api` y `Dockerfile.web` construidas correctamente.
-- `docker compose --profile app` levantó API y web: `/health` 200 y web 200 con REVIA.
+- `docker compose --profile app` levantó API y web: `/health` 200 y web 200 con REBIA.
 - Contenedores de app detenidos al cierre; `revia-postgres` queda healthy en `localhost:5433`.
 - Git inicializado en rama `dev`; sin commits (pendiente de pedido explícito).
 - Auditoría `npm audit --omit=dev`: 5 vulnerabilidades de producción (2 high) en `postcss` vía Next, `zod` y `uuid` vía Sequelize. Revisar upgrades en la fase de hardening.
@@ -99,7 +113,7 @@ Tablero vivo del proyecto. Se actualiza al empezar y al terminar cada tarea. Si 
 - [x] Crear `apps/api`: Express 4 + TypeScript, `envs` con Zod, logger, database, migrator.
 - [x] Crear `apps/api/src/errors/*` (AppError, catchAsync, matchers, handler).
 - [x] Crear `apps/api/src/modules/logs/*` y tabla `errors`.
-- [x] Crear `app.ts`, `index.ts`, `/health`, `/api/v1` con respuesta `REVIA API v1`.
+- [x] Crear `app.ts`, `index.ts`, `/health`, `/api/v1` con respuesta `REBIA API v1`.
 - [x] Crear migración `001_initial` (users + errors).
 - [x] Crear `vitest.config.ts` y test base de health.
 - [x] Crear `packages/shared` con package.json, constantes y schemas base.
@@ -116,7 +130,7 @@ Tablero vivo del proyecto. Se actualiza al empezar y al terminar cada tarea. Si 
 
 - [x] Modelos `User`, `AuthIdentity`, `EmailVerificationToken`, `PasswordResetToken`.
 - [x] Migración de auth (`002_auth`).
-- [x] Registro con fecha de nacimiento, 18+, términos y hCaptcha opcional.
+- [x] Registro con fecha de nacimiento, 18+, términos y rate limit por IP.
 - [x] Login email + password con bcrypt 12 y JWT 1 día en cookie `httpOnly`.
 - [x] Google OAuth 2.0 server-side y vinculación de cuentas.
 - [x] Verificación de email (24 h, SHA-256, un uso) y reenvío.
@@ -133,7 +147,7 @@ Tablero vivo del proyecto. Se actualiza al empezar y al terminar cada tarea. Si 
 ## Avance Fase 1 (2026-11-09)
 
 - Migración `002_auth`: `auth_identities`, `email_verification_tokens`, `password_reset_tokens` y columnas de perfil/KYC/onboarding.
-- Registro con 18+, términos, bcrypt 12, hCaptcha opcional y token de verificación SHA-256 de 24 h.
+- Registro con 18+, términos, bcrypt 12, rate limit y token de verificación SHA-256 de 24 h.
 - Login con JWT de 1 día en cookie `httpOnly` (`revia_at`) + hint `revia_session=1`; logout limpia cookies.
 - Verificación de email, reenvío y recuperación de contraseña con tokens de un solo uso (1 h).
 - Google OAuth server-side con vinculación por email y onboarding pendiente para cuentas nuevas.
@@ -156,7 +170,7 @@ Tablero vivo del proyecto. Se actualiza al empezar y al terminar cada tarea. Si 
 - [x] Cifrado AES-256-GCM de datos de payout.
 - [x] Validación de formato y coincidencia de titular con KYC.
 - [x] Endpoints `/kyc/*` y `/me/payout-account`.
-- [x] UI de verificación ("Verificación de REVIA") y estado.
+- [x] UI de verificación ("Verificación de REBIA") y estado.
 - [x] UI de datos de cobro enmascarados.
 - [x] Tests de KYC (mock Didit), validación y cifrado.
 
@@ -171,7 +185,7 @@ Tablero vivo del proyecto. Se actualiza al empezar y al terminar cada tarea. Si 
 - Payout account con CBU/CVU (22 dígitos) o alias, titular, cifrado AES-256-GCM y enmascarado en respuestas.
 - Coincidencia de titular contra el nombre verificado; si no coincide, `pending_review`.
 - Web: `/verificacion` (iniciar, estado y simulación dev) y sección de cobros en `/configuracion`.
-- Mail service porteado desde Duo LAS y adaptado a REVIA (light/sobrio): verificación, reset, suspensión y KYC aprobado/rechazado/en revisión.
+- Mail service porteado desde Duo LAS y adaptado a REBIA (light/sobrio): verificación, reset, suspensión y KYC aprobado/rechazado/en revisión.
 - Tests: 33 en total; `lint`, `build` y migración `003` down/up en `revia` y `revia_test` verdes.
 - Smoke real: payout bloqueado sin KYC (403) → sesión mock → aprobación → payout `active` con cuenta enmascarada; `/auth/me` refleja `kycStatus=approved`.
 - Nota: la integración real de Didit requiere `DIDIT_API_KEY` y `DIDIT_WORKFLOW_ID`; sin ellos, solo mock local.
@@ -196,7 +210,7 @@ Tablero vivo del proyecto. Se actualiza al empezar y al terminar cada tarea. Si 
 **Objetivo:** publicar artículos con fotos y aprobación previa.
 
 - [x] Modelos `Category`, `CategoryAttribute`, `Listing`, `ListingPhoto`, `ListingReport`.
-- [x] Migración `005_listings` y seed idempotente de taxonomía (8 rubros, 35 subcategorías, 126 atributos).
+- [x] Migración `005_listings` y seed idempotente de taxonomía (9 rubros, 40 subcategorías, 152 atributos).
 - [x] CRUD de publicaciones con estados (`draft`, `pending`, `active`, `rejected`, `paused`, `sold`, `deleted`).
 - [x] Upload de fotos (Multer + sharp, mínimo 3, máximo 10, WebP + thumbnail); R2 con fallback local en dev/test.
 - [x] Validación de campos y atributos obligatorios por subcategoría.
@@ -210,7 +224,7 @@ Tablero vivo del proyecto. Se actualiza al empezar y al terminar cada tarea. Si 
 
 ## Avance Fase 3 (2026-11-09)
 
-- Taxonomía idempotente de 8 rubros / 35 subcategorías / 126 atributos (`npm run seed:categories`).
+- Taxonomía idempotente de 9 rubros / 40 subcategorías / 152 atributos (`npm run seed:categories`).
 - Modelos y asociaciones de categorías, publicaciones, fotos y denuncias.
 - Flujo completo: `draft` → 3+ fotos → `pending` → `active`, con rechazo y reenvío.
 - Fotos procesadas con `sharp` (1600 px + thumbnail 400 px, WebP); en dev/test se guardan localmente y con R2 configurado se suben al bucket.
@@ -394,11 +408,11 @@ Tablero vivo del proyecto. Se actualiza al empezar y al terminar cada tarea. Si 
 - Emails de cuenta y resolución de disputas actualizados a la identidad visual; sin emails automáticos del resto de operación.
 - `npm run email:test -- --to=...` envía verificación y reset de prueba por Resend.
 - Tests: **3 push API + 3 emails API + 18 web**; total **88 API + 18 web**.
-- Límite iOS: Web Push requiere iOS 16.4+ y REVIA instalada en la pantalla de inicio.
+- Límite iOS: Web Push requiere iOS 16.4+ y REBIA instalada en la pantalla de inicio.
 
 ## Fase 10 — Admin completo y métricas
 
-**Objetivo:** operar REVIA desde un panel.
+**Objetivo:** operar REBIA desde un panel.
 
 - [x] Shell admin con RBAC (`moderator`, `support`, `finance`, `admin`).
 - [x] Dashboard de métricas.
@@ -417,9 +431,9 @@ Tablero vivo del proyecto. Se actualiza al empezar y al terminar cada tarea. Si 
 ## Avance Fase 10 (2026-11-13)
 
 - Shell `/admin` propio con navegación filtrada por rol; el header/footer público no se monta en `/admin`.
-- Dashboard con usuarios, publicaciones, órdenes, GMV, Tasa, payouts, disputas y verificaciones; serie diaria de 14 días.
+- Dashboard con usuarios, publicaciones, órdenes, GMV, Tasa, payouts y disputas; serie diaria de 14 días.
 - Usuarios: búsqueda, filtros, detalle, cambio de rol, suspensión/reactivación con email y notificación.
-- KYC: cola de revisión manual y resolución aprobar/rechazar por admin o soporte.
+- KYC: la cola de revisión manual se retiró del panel mientras KYC está desactivado; el backend queda detrás de `KYC_REQUIRED`.
 - Pedidos: listado, detalle, pago, payout, reembolsos e historial; reembolso total/parcial por admin o finanzas.
 - Configuración: endpoint público y panel de solo lectura; valores en `DEFAULT_CONFIG`. La tabla `config` no es fuente de verdad.
 - Notificaciones masivas por segmento (`all`, `buyers`, `sellers`, `role`) con persistencia y push.

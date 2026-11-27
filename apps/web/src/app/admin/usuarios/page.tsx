@@ -18,15 +18,6 @@ const roleLabels: Record<string, string> = {
   admin: 'Admin',
 };
 
-const kycLabels: Record<string, string> = {
-  not_started: 'Sin iniciar',
-  pending: 'Pendiente',
-  approved: 'Aprobada',
-  rejected: 'Rechazada',
-  manual_review: 'Revisión manual',
-  expired: 'Vencida',
-};
-
 function badgeClass(value: string): string {
   if (['approved', 'active'].includes(value)) {
     return 'bg-teal-50 text-teal-800';
@@ -48,7 +39,6 @@ function AdminUsers() {
   const [query, setQuery] = useState('');
   const [role, setRole] = useState('');
   const [status, setStatus] = useState('');
-  const [kycStatus, setKycStatus] = useState('');
   const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -70,7 +60,6 @@ function AdminUsers() {
         q: query || undefined,
         role: role || undefined,
         status: status || undefined,
-        kycStatus: kycStatus || undefined,
         page,
         limit: 20,
       });
@@ -86,7 +75,7 @@ function AdminUsers() {
   useEffect(() => {
     void load();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [allowed, page, query, role, status, kycStatus]);
+  }, [allowed, page, query, role, status]);
 
   async function changeRole(target: AdminUser, nextRole: string) {
     if (nextRole === target.role) {
@@ -138,7 +127,7 @@ function AdminUsers() {
       title: 'Suspender cuenta',
       message: `Motivo para suspender a ${target.email}.`,
       label: 'Motivo',
-      placeholder: 'Incumplimiento de las condiciones de REVIA',
+      placeholder: 'Incumplimiento de las condiciones de REBIA',
       confirmLabel: 'Suspender',
     });
 
@@ -190,7 +179,7 @@ function AdminUsers() {
       </header>
 
       <section className="rounded-2xl border border-neutral-200 bg-white p-3 shadow-sm">
-        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-5">
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
           <input
             className="rounded-xl border border-neutral-300 px-3 py-2 text-sm outline-none focus:border-teal-700"
             placeholder="Email o nombre"
@@ -226,21 +215,6 @@ function AdminUsers() {
             <option value="">Todos los estados</option>
             <option value="active">Activas</option>
             <option value="suspended">Suspendidas</option>
-          </select>
-          <select
-            className="rounded-xl border border-neutral-300 px-3 py-2 text-sm"
-            value={kycStatus}
-            onChange={(event) => {
-              setPage(1);
-              setKycStatus(event.target.value);
-            }}
-          >
-            <option value="">Toda verificación</option>
-            {Object.entries(kycLabels).map(([value, label]) => (
-              <option key={value} value={value}>
-                {label}
-              </option>
-            ))}
           </select>
           <button
             className="rounded-xl border border-neutral-300 px-3 py-2 text-sm font-semibold text-neutral-700 hover:bg-neutral-50"
@@ -294,13 +268,6 @@ function AdminUsers() {
                       </span>
                       <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-[11px] font-bold text-neutral-600">
                         {roleLabels[item.role] ?? item.role}
-                      </span>
-                      <span
-                        className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${badgeClass(
-                          item.kycStatus
-                        )}`}
-                      >
-                        KYC: {kycLabels[item.kycStatus] ?? item.kycStatus}
                       </span>
                     </div>
                     <p className="mt-1 truncate text-xs text-neutral-500">{item.email}</p>

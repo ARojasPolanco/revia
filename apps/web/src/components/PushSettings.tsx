@@ -104,7 +104,7 @@ export function PushSettings() {
 
           {state === 'unsupported' ? (
             <p className="mt-2 text-xs text-neutral-500">
-              Este navegador no soporta Web Push. En iPhone requiere iOS 16.4+ y agregar REVIA a la
+              Este navegador no soporta Web Push. En iPhone requiere iOS 16.4+ y agregar REBIA a la
               pantalla de inicio.
             </p>
           ) : null}

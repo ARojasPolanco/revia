@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
+import { Stagger, StaggerItem } from '@/components/Motion';
 import { OrderCard } from '@/components/OrderCard';
 import { PageHeader } from '@/components/PageHeader';
 import { ProtectedRoute } from '@/components/ProtectedRoute';
@@ -30,7 +31,7 @@ function PurchasesContent() {
 
   return (
     <main className="mx-auto flex min-h-screen w-full max-w-4xl flex-col gap-6 px-5 py-12">
-      <PageHeader description="Seguí el pago, la entrega y los reclamos." title="Mis compras" />
+      <PageHeader description="Seguí el pago y la entrega de tus compras." title="Mis compras" />
 
       {loading ? <p className="text-sm text-neutral-500">Cargando compras.</p> : null}
 
@@ -52,11 +53,13 @@ function PurchasesContent() {
         </div>
       ) : null}
 
-      <div className="flex flex-col gap-3">
+      <Stagger className="flex flex-col gap-3">
         {orders.map((order) => (
-          <OrderCard key={order.id} order={order} href={`/compras/${order.id}`} />
+          <StaggerItem key={order.id}>
+            <OrderCard order={order} href={`/compras/${order.id}`} />
+          </StaggerItem>
         ))}
-      </div>
+      </Stagger>
     </main>
   );
 }

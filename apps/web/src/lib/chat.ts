@@ -15,7 +15,8 @@ export interface Conversation {
 export interface ChatMessage {
   id: string;
   conversationId: string;
-  senderId: string;
+  senderId: string | null;
+  isSystem: boolean;
   body: string;
   flaggedContact: boolean;
   flaggedReasons: string[];

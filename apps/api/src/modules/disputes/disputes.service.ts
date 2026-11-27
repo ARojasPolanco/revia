@@ -232,7 +232,7 @@ function toDisputeView(dispute: Dispute): DisputeView {
     resolver: related.resolver ? toPublicUser(related.resolver) : null,
     order: {
       id: dispute.orderId,
-      title: related.order?.listingTitleSnapshot ?? 'Orden de REVIA',
+      title: related.order?.listingTitleSnapshot ?? 'Orden de REBIA',
       status: related.order?.status ?? 'disputed',
       itemPriceArs: related.order?.itemPriceArs ?? 0,
       totalAmountArs: related.order?.totalAmountArs ?? 0,

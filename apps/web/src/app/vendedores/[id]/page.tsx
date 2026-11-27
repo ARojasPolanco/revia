@@ -6,6 +6,7 @@ import { useParams } from 'next/navigation';
 import { useAuth } from '@/components/AuthProvider';
 import { useDialog } from '@/components/DialogProvider';
 import { ListingCard } from '@/components/ListingCard';
+import { Stagger, StaggerItem } from '@/components/Motion';
 import { VerifiedBadge } from '@/components/VerifiedBadge';
 import { ApiError, apiFetch } from '@/lib/api';
 import type { Listing, PublicSeller } from '@/lib/listings';
@@ -224,7 +225,7 @@ export default function SellerPage() {
                 key={review.id}
               >
                 <p className="text-sm font-bold text-neutral-900">
-                  {review.author?.fullName ?? 'Usuario de REVIA'} · {review.rating}/5
+                  {review.author?.fullName ?? 'Usuario de REBIA'} · {review.rating}/5
                 </p>
                 {review.comment ? (
                   <p className="mt-1 text-sm text-neutral-600">{review.comment}</p>
@@ -261,11 +262,13 @@ export default function SellerPage() {
             Este vendedor no tiene publicaciones activas.
           </p>
         ) : (
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <Stagger className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {listings.map((listing) => (
-              <ListingCard key={listing.id} listing={listing} />
+              <StaggerItem key={listing.id}>
+                <ListingCard listing={listing} />
+              </StaggerItem>
             ))}
-          </div>
+          </Stagger>
         )}
       </section>
     </main>

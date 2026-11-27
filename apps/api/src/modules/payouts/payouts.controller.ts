@@ -61,7 +61,7 @@ export const getReceipt = catchAsync(async (req: Request, res: Response) => {
   const receipt = await payoutRecords.getPayoutReceipt(req.user!.id, payoutId);
 
   res.setHeader('Content-Type', 'text/plain; charset=utf-8');
-  res.setHeader('Content-Disposition', `attachment; filename="revia-payout-${payoutId}.txt"`);
+  res.setHeader('Content-Disposition', `attachment; filename="rebia-payout-${payoutId}.txt"`);
   res.status(200).send(receipt);
 });
 

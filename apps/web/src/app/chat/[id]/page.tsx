@@ -240,12 +240,22 @@ function ChatContent() {
 
       <section className="flex max-h-[60vh] min-h-[320px] flex-1 flex-col gap-2 overflow-y-auto rounded-2xl border border-neutral-200 bg-white p-4 shadow-sm">
         {messages.length === 0 ? (
-          <p className="text-sm text-neutral-500">
-            Todavía no hay mensajes. Coordiná la entrega por acá.
-          </p>
+          <p className="text-sm text-neutral-500">Todavía no hay mensajes. Escribí el primero.</p>
         ) : null}
 
         {messages.map((message) => {
+          if (message.isSystem) {
+            return (
+              <div className="my-1 flex justify-center" key={message.id}>
+                <div className="max-w-[92%] rounded-2xl border border-teal-200 bg-teal-50 px-3 py-2 text-center text-xs text-teal-900">
+                  <p className="font-black uppercase tracking-wide text-teal-700">REBIA</p>
+                  <p className="mt-1 whitespace-pre-line leading-relaxed">{message.body}</p>
+                  <p className="mt-1 text-[10px] text-teal-700">{formatTime(message.createdAt)}</p>
+                </div>
+              </div>
+            );
+          }
+
           const mine = message.senderId === user?.id;
 
           return (

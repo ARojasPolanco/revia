@@ -1,37 +1,37 @@
-# REVIA — Especificación del MVP
+# REBIA — Especificación del MVP
 
 Este documento es la fuente de verdad del producto. Si una decisión nueva choca con lo escrito acá, primero se actualiza este archivo (y `docs/DECISIONS.md`) y después el código.
 
 ## 1. Identidad del producto
 
-- **Nombre:** REVIA.
+- **Nombre:** REBIA.
 - **Qué es:** marketplace C2C de artículos de segunda mano entre particulares.
 - **Dónde:** exclusivamente **Bahía Blanca, Buenos Aires, Argentina**.
 - **Moneda:** peso argentino (`ARS`), siempre entero, sin centavos.
 - **Idioma:** español rioplatense.
 - **Edad mínima:** 18 años cumplidos.
-- **Alcance del MVP:** transacciones entre particulares dentro de Bahía Blanca, con pago por transferencia, custodia de fondos de REVIA, entrega coordinada en la plataforma y Tasa de REVIA pagada por el comprador.
+- **Alcance del MVP:** transacciones entre particulares dentro de Bahía Blanca, con pago por transferencia, custodia de fondos de REBIA, entrega coordinada en la plataforma y Tasa de REBIA pagada por el comprador.
 
 ## 2. Propuesta de valor
 
-REVIA permite comprar y vender objetos usados con una capa de confianza: publicación moderada, identidad verificada del vendedor, pago protegido hasta confirmar la entrega, reclamo dentro de las 48 horas y soporte humano. La **Tasa de REVIA** financia esa cobertura y el mantenimiento de la plataforma.
+REBIA permite comprar y vender objetos usados con una capa de confianza: publicación moderada, identidad verificada del vendedor, pago protegido hasta confirmar la entrega, reclamo dentro de las 48 horas y soporte humano. La **Tasa de REBIA** financia esa cobertura y el mantenimiento de la plataforma.
 
 ## 3. Usuarios y roles
 
-| Rol           | Descripción                                                                                                     |
-| ------------- | --------------------------------------------------------------------------------------------------------------- |
-| **Comprador** | Usuario registrado, mayor de 18, email verificado. Compra, ofrece, chatea, reclama y reseña.                    |
-| **Vendedor**  | Usuario registrado, mayor de 18, email verificado y **KYC aprobado**. Publica, recibe ofertas, entrega y cobra. |
-| **Moderador** | Revisa publicaciones y denuncias. No toca pagos.                                                                |
-| **Soporte**   | Gestiona órdenes, disputas, devoluciones y mensajes.                                                            |
-| **Finanzas**  | Gestiona payouts, reembolsos y conciliación.                                                                    |
-| **Admin**     | Acceso total, configuración y métricas.                                                                         |
+| Rol           | Descripción                                                                                                                             |
+| ------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| **Comprador** | Usuario registrado, mayor de 18, email verificado. Compra, ofrece, chatea, reclama y reseña.                                            |
+| **Vendedor**  | Usuario registrado, mayor de 18 y email verificado; KYC aprobado solo si `KYC_REQUIRED=true`. Publica, recibe ofertas, entrega y cobra. |
+| **Moderador** | Revisa publicaciones y denuncias. No toca pagos.                                                                                        |
+| **Soporte**   | Gestiona órdenes, disputas, devoluciones y mensajes.                                                                                    |
+| **Finanzas**  | Gestiona payouts, reembolsos y conciliación.                                                                                            |
+| **Admin**     | Acceso total, configuración y métricas.                                                                                                 |
 
-Todo usuario puede ser comprador y vendedor. Para **publicar** o **vender** se exige KYC aprobado. Para **comprar** alcanza con email verificado.
+Todo usuario puede ser comprador y vendedor. Para **publicar** o **vender** se exige email verificado y onboarding; el KYC está desactivado temporalmente. Para **comprar** alcanza con email verificado.
 
 ## 4. Modelo de negocio
 
-### 4.1 Tasa de REVIA
+### 4.1 Tasa de REBIA
 
 - La paga **únicamente el comprador**.
 - Se calcula sobre el **precio del artículo**, no sobre la tarifa logística.
@@ -52,14 +52,14 @@ Todo usuario puede ser comprador y vendedor. Para **publicar** o **vender** se e
 ```
 precio_articulo      → vendedor
 tarifa_punto_medio   → vendedor (si aplica)
-tasa_revia           → REVIA
+tasa_revia           → REBIA
 ------------------------------------
 total_comprador = precio_articulo + tarifa_punto_medio + tasa_revia
 payout_vendedor = precio_articulo + tarifa_punto_medio
 ingreso_revia   = tasa_revia - costo_talo - costo_transferencia
 ```
 
-La tarifa de punto medio y el precio del artículo son del vendedor. La Tasa es de REVIA.
+La tarifa de punto medio y el precio del artículo son del vendedor. La Tasa es de REBIA.
 
 ### 4.3 Otras fuentes de ingreso
 
@@ -70,7 +70,7 @@ No hay en el MVP. Quedan fuera suscripciones, destacados pagos y publicidad.
 ### 5.1 Reglas
 
 - Solo particulares. No se permiten cuentas de negocio ni tiendas.
-- El vendedor debe tener **KYC aprobado** y email verificado.
+- El vendedor debe tener email verificado; KYC solo si `KYC_REQUIRED=true`.
 - Toda publicación pasa por **aprobación previa** de un moderador.
 - Estado inicial: `pending`. Si se aprueba: `active`. Si se rechaza: `rejected` con motivo obligatorio y opción de corregir y reenviar.
 - El vendedor puede pausar, reanudar y eliminar (soft delete) sus publicaciones indicando un motivo. El motivo es interno y se usa para detectar demanda no concretada.
@@ -103,7 +103,7 @@ No hay en el MVP. Quedan fuera suscripciones, destacados pagos y publicidad.
 - Peso máximo: 8 MB por foto.
 - La primera foto es la portada.
 - El backend procesa con `sharp`: corrige orientación, quita EXIF, redimensiona a 1.600 px de ancho máximo y genera miniaturas.
-- Se guardan en Cloudflare R2; las URLs públicas usan un dominio/CDN de REVIA. No se expone el bucket.
+- Se guardan en Cloudflare R2; las URLs públicas usan un dominio/CDN de REBIA. No se expone el bucket.
 
 ### 5.5 Condición del artículo
 
@@ -140,8 +140,8 @@ Estados de oferta: `pending`, `accepted`, `rejected`, `countered`, `expired`, `c
 
 - **Un artículo por compra.** No hay carrito, combos ni bundles en el MVP.
 - El comprador paga el total (artículo + tarifa logística + Tasa) por **transferencia bancaria**.
-- El dinero entra a una cuenta de REVIA y queda **retenido en custodia** hasta que se cumplan las condiciones de liberación.
-- REVIA nunca menciona a Talo ni a Didit al usuario. La UI dice únicamente "Pago por transferencia" y "Verificación de identidad de REVIA".
+- El dinero entra a una cuenta de REBIA y queda **retenido en custodia** hasta que se cumplan las condiciones de liberación.
+- REBIA nunca menciona a Talo ni a Didit al usuario. La UI dice únicamente "Pago por transferencia" y "Verificación de identidad de REBIA".
 
 ### 7.2 Flujo de pago
 
@@ -158,15 +158,15 @@ Estados de oferta: `pending`, `accepted`, `rejected`, `countered`, `expired`, `c
 
 ### 7.3 Custodia
 
-- Los fondos permanecen en la cuenta de Talo de REVIA.
+- Los fondos permanecen en la cuenta de Talo de REBIA.
 - No se transfiere nada al vendedor hasta que la orden esté `completed` y sin disputa abierta.
-- REVIA es la única que instruye transferencias de salida.
+- REBIA es la única que instruye transferencias de salida.
 
 ### 7.4 Liberación
 
 - Se libera cuando el comprador confirma la recepción o cuando vence la ventana de 48 horas sin reclamo.
 - La liberación es una **transferencia manual** desde finanzas (MVP), dentro de las **48–72 horas hábiles**.
-- El costo de la transferencia lo absorbe REVIA.
+- El costo de la transferencia lo absorbe REBIA.
 
 ## 8. Entrega
 
@@ -176,11 +176,11 @@ Estados de oferta: `pending`, `accepted`, `rejected`, `countered`, `expired`, `c
 | ------------------------------------------ | --------------------------------------------------- | --------------- |
 | Retiro en domicilio del vendedor           | $0                                                  | Vendedor        |
 | Punto medio en el centro de Bahía Blanca   | **$2.200 fijos** (1 pasaje de transporte público)   | Vendedor        |
-| Envío a domicilio coordinado con Uber/Didi | $0 para REVIA; el comprador paga el viaje por fuera | Vendedor/chofer |
+| Envío a domicilio coordinado con Uber/Didi | $0 para REBIA; el comprador paga el viaje por fuera | Vendedor/chofer |
 
 - El punto medio debe ser una dirección céntrica de Bahía Blanca definida por el vendedor.
-- La tarifa de punto medio es fija para todos y la cobra el vendedor; REVIA no la retiene.
-- En el envío a domicilio, REVIA solo facilita el chat. No cotiza, no cobra ni garantiza el viaje.
+- La tarifa de punto medio es fija para todos y la cobra el vendedor; REBIA no la retiene.
+- En el envío a domicilio, REBIA solo facilita el chat. No cotiza, no cobra ni garantiza el viaje.
 
 ### 8.2 Código de entrega
 
@@ -213,7 +213,7 @@ No hay devolución por arrepentimiento en el MVP.
 4. El vendedor puede ofrecer un **reembolso parcial** o cubrir el envío de devolución.
 5. Si no hay acuerdo o vence el **SLA de 72 horas**, la disputa pasa a **mediación**: se cierra el chat directo y cada parte sigue comunicándose con soporte por su hilo privado.
 6. Durante la mediación se puede seguir aportando evidencia y soporte puede pedir pruebas adicionales.
-7. REVIA resuelve el caso. Si se exige devolución, el comprador la envía y el vendedor confirma la recepción en buen estado.
+7. REBIA resuelve el caso. Si se exige devolución, el comprador la envía y el vendedor confirma la recepción en buen estado.
 8. Se emite el reembolso acordado.
 
 ### 9.3 Condiciones de devolución (estilo Vinted)
@@ -228,13 +228,13 @@ No hay devolución por arrepentimiento en el MVP.
 
 - Por defecto, **el comprador paga el envío de devolución**.
 - El vendedor puede ofrecer cubrirlo o dar un reembolso parcial para evitar la devolución.
-- REVIA resuelve casos donde el artículo no coincide con lo descrito.
+- REBIA resuelve casos donde el artículo no coincide con lo descrito.
 
 ### 9.5 Reembolso
 
 El comprador elige una de dos opciones:
 
-1. **Dinero:** se devuelve el total, **incluida la Tasa de REVIA**.
+1. **Dinero:** se devuelve el total, **incluida la Tasa de REBIA**.
 2. **Cupón:** se acredita el **valor del artículo sin la Tasa** como cupón para una próxima compra. Al usarlo, se paga una **Tasa nueva**.
 
 Reglas del cupón:
@@ -257,8 +257,8 @@ Reglas del cupón:
 
 - El vendedor carga **CBU, CVU o alias** y nombre del titular.
 - El titular debe coincidir con el nombre verificado por KYC. Si no coincide, revisión manual.
-- REVIA transfiere dentro de **48–72 horas hábiles** desde que la orden queda `completed`.
-- Costo de transferencia: **REVIA**.
+- REBIA transfiere dentro de **48–72 horas hábiles** desde que la orden queda `completed`.
+- Costo de transferencia: **REBIA**.
 - Finanzas marca el payout como pagado y adjunta comprobante/ID de operación.
 - Un payout se bloquea si hay disputa abierta, reembolso pendiente o datos inválidos.
 - El vendedor ve el estado en su panel: `pending`, `processing`, `paid`, `failed`.
@@ -267,14 +267,14 @@ Reglas del cupón:
 
 ## 11. KYC (verificación de identidad)
 
-- Proveedor: **Didit** (plan gratuito de 500 verificaciones KYC por mes; RENAPER opcional a US$0,20 por consulta concluyente).
-- La UI dice "Verificación de identidad de REVIA". Nunca se nombra a Didit.
-- Se exige al vendedor antes de publicar.
+- Proveedor: **Didit**. El Sandbox no tiene costo; en producción el panel muestra **USD 0,33 por full ID check**. RENAPER es opcional y puede sumar costo por consulta concluyente.
+- La UI dice "Verificación de identidad de REBIA". Nunca se nombra a Didit.
+- **En el MVP actual KYC está desactivado** (`KYC_REQUIRED=false`): se exige email verificado y onboarding, no identidad. La integración queda lista para reactivarse.
 - Flujo: sesión de Didit con ID + liveness + face match + análisis de IP; o validación RENAPER con selfie.
 - Estados: `not_started`, `pending`, `approved`, `rejected`, `manual_review`.
 - Se guarda solo el estado, el identificador de la sesión y metadatos mínimos. **No se guardan biometrías crudas.**
 - Si Didit rechaza, el usuario puede reintentar o pedir revisión manual.
-- Si se agota la cuota gratuita, se activa revisión manual o se habilita RENAPER pago.
+- Si no hay presupuesto o el proveedor falla, se activa revisión manual. El costo de la verificación de vendedores se absorbe en la Tasa de REBIA.
 
 ## 12. Reseñas
 
@@ -304,7 +304,7 @@ Reglas del cupón:
 - Conversación por publicación entre comprador y vendedor.
 - Polling cada **3–5 segundos** en el MVP. Sin WebSocket.
 - Mensajes de texto. Se permite adjuntar imágenes solo para coordinar entrega o evidencia (máximo 5 MB).
-- Filtro de datos de contacto: detecta teléfonos, emails, redes sociales, CVU y alias. **No bloquea**: muestra una advertencia, marca el mensaje y lo registra para revisión. Cerrar la venta fuera de REVIA elimina la protección.
+- Filtro de datos de contacto: detecta teléfonos, emails, redes sociales, CVU y alias. **No bloquea**: muestra una advertencia, marca el mensaje y lo registra para revisión. Cerrar la venta fuera de REBIA elimina la protección.
 - Bloquear y denunciar usuarios.
 - No se comparten datos de contacto automáticamente.
 
@@ -339,25 +339,28 @@ Eventos mínimos:
 1. **Ropa, calzado y accesorios**
    - Mujer, Hombre, Niños, Unisex, Calzado, Accesorios.
    - Atributos: talle, marca, color, material, género.
-2. **Electrodomésticos y electrónica**
-   - Celulares y tablets, Computación, Audio y video, TV, Línea blanca, Pequeños electrodomésticos.
+2. **Electrónica**
+   - Celulares y tablets, Computación, Audio y video, TV, Pequeños electrodomésticos.
    - Atributos: marca, modelo, garantía, accesorios incluidos.
-3. **Muebles y decoración**
+3. **Electrodomésticos**
+   - Heladeras y freezers, Lavarropas y secarropas, Cocinas, hornos y anafes, Lavavajillas, Climatización, Otros electrodomésticos.
+   - Atributos: marca, modelo, garantía, medidas, accesorios incluidos.
+4. **Muebles y decoración**
    - Muebles, Iluminación, Decoración, Textiles.
    - Atributos: material, medidas, color.
-4. **Herramientas y artículos de trabajo**
+5. **Herramientas y artículos de trabajo**
    - Manuales, Eléctricas, Jardín, Seguridad e indumentaria.
    - Atributos: marca, potencia/tipo, accesorios.
-5. **Repuestos y accesorios para autos y motos**
+6. **Repuestos y accesorios para autos y motos**
    - Autos, Motos, Accesorios y repuestos.
    - Atributos: marca, modelo, año, compatibilidad, número de parte.
-6. **Bicicletas y artículos deportivos**
+7. **Bicicletas y artículos deportivos**
    - Bicicletas, Fitness, Camping, Fútbol, Otros deportes.
    - Atributos: tipo, talle, marca.
-7. **Juguetes, libros y artículos infantiles**
+8. **Juguetes, libros y artículos infantiles**
    - Juguetes, Libros y revistas, Artículos infantiles, Cochecitos y sillas.
    - Atributos: edad recomendada, marca, idioma.
-8. **Coleccionables y antigüedades**
+9. **Coleccionables y antigüedades**
    - Coleccionables, Antigüedades, Arte y decoración vintage.
    - Atributos: época, origen, autenticidad declarada.
 
@@ -491,7 +494,7 @@ KPIs a instrumentar:
 ## 21. Legal y fiscal (MVP)
 
 - **Figura:** monotributo.
-- **Facturación:** factura C por la Tasa de REVIA.
+- **Facturación:** factura C por la Tasa de REBIA.
 - **Impuestos:** validar con contador antes de producción; IVA y percepciones según corresponda.
 - **Documentos:** términos y condiciones, política de privacidad y "Cómo funciona".
 - **Datos personales:** Ley 25.326. Minimización, consentimiento, derecho de acceso y baja.
@@ -509,7 +512,7 @@ El MVP se considera listo cuando:
 3. Un comprador paga por transferencia vía Talo y la orden pasa a `paid` por webhook.
 4. Se genera y valida el código de entrega; a las 48 horas la orden se completa.
 5. Finanzas registra el payout manual y el vendedor lo ve como `paid`.
-6. Un comprador abre una disputa, REVIA la resuelve y se emite reembolso o cupón.
+6. Un comprador abre una disputa, REBIA la resuelve y se emite reembolso o cupón.
 7. Push, in-app y email funcionan para los eventos críticos.
 8. El panel admin permite aprobar publicaciones, gestionar órdenes, payouts, disputas y métricas.
 9. No se expone Talo ni Didit en la UI.

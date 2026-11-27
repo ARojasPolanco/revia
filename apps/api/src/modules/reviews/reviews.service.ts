@@ -121,7 +121,7 @@ export async function createReview(
     userId: targetId,
     type: 'review_received',
     title: 'Nueva reseña',
-    body: `Recibiste una reseña de ${input.rating} estrella(s) por una compra en REVIA.`,
+    body: `Recibiste una reseña de ${input.rating} estrella(s) por una compra en REBIA.`,
     data: { orderId, reviewId: review.id },
   });
 

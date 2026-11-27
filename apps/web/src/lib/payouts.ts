@@ -87,7 +87,7 @@ export function payoutStatusLabel(status: string): string {
 }
 
 export function payoutEventLabel(type: string): string {
-  return PAYOUT_EVENT_LABELS[type] ?? 'Actualización del payout';
+  return PAYOUT_EVENT_LABELS[type] ?? 'Actualización del cobro';
 }
 
 export async function downloadPayoutReceipt(payoutId: string): Promise<void> {
@@ -106,7 +106,7 @@ export async function downloadPayoutReceipt(payoutId: string): Promise<void> {
   const anchor = document.createElement('a');
 
   anchor.href = url;
-  anchor.download = `revia-payout-${payoutId}.txt`;
+  anchor.download = `rebia-payout-${payoutId}.txt`;
   document.body.appendChild(anchor);
   anchor.click();
   anchor.remove();

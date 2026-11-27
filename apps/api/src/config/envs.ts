@@ -27,13 +27,7 @@ const envSchema = z.object({
     .default('http://localhost:4000/api/v1/auth/google/callback'),
 
   RESEND_API_KEY: z.string().optional(),
-  EMAIL_FROM: z.string().default('REVIA <no-reply@revia.com.ar>'),
-
-  HCAPTCHA_ENABLED: z
-    .enum(['true', 'false'])
-    .default('false')
-    .transform((value) => value === 'true'),
-  HCAPTCHA_SECRET: z.string().optional(),
+  EMAIL_FROM: z.string().default('REBIA <soporte@marketdesign.shop>'),
 
   R2_ACCOUNT_ID: z.string().optional(),
   R2_ACCESS_KEY_ID: z.string().optional(),
@@ -47,6 +41,11 @@ const envSchema = z.object({
   TALO_API_URL: z.string().url().default('https://sandbox-api.talo.com.ar'),
   TALO_WEBHOOK_SECRET: z.string().optional(),
 
+  KYC_REQUIRED: z
+    .enum(['true', 'false'])
+    .default('true')
+    .transform((value) => value === 'true'),
+
   DIDIT_API_KEY: z.string().optional(),
   DIDIT_WEBHOOK_SECRET: z.string().optional(),
   DIDIT_API_URL: z.string().url().default('https://verification.didit.me'),
@@ -55,7 +54,7 @@ const envSchema = z.object({
 
   VAPID_PUBLIC_KEY: z.string().optional(),
   VAPID_PRIVATE_KEY: z.string().optional(),
-  VAPID_SUBJECT: z.string().default('mailto:soporte@revia.com.ar'),
+  VAPID_SUBJECT: z.string().default('mailto:soporte@marketdesign.shop'),
 
   PAYOUT_ENCRYPTION_KEY: z.string().optional(),
 
