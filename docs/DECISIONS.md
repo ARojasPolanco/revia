@@ -195,6 +195,7 @@ Formato: `D-XXX · fecha · estado`. Estados: `aceptada`, `revisar`, `reemplazad
 - Contexto: inicio simple en Argentina.
 - Decisión: REBIA factura C por la Tasa; validar IVA/percepciones con contador.
 - Consecuencias: simple al inicio; revisar al crecer o al facturar a empresas.
+- **Superada por D-073 (2026-11-30):** el titular opera como responsable inscripto y la facturación se emite según la condición fiscal del comprador (A/B), a validar con contador.
 
 ## D-025 · 2026-11-09 · aceptada
 
@@ -579,3 +580,27 @@ Formato: `D-XXX · fecha · estado`. Estados: `aceptada`, `revisar`, `reemplazad
 - Contexto: el mensaje de sistema del chat y la vista del comprador explicaban el código de 6 dígitos y la ventana de 48 h con demasiado detalle. Eso expone información sensible en un chat compartido y le permite al comprador administrar el plazo de reclamo a su favor.
 - Decisión: el mensaje de sistema al confirmar el pago queda neutral: solo avisa que el chat está abierto para coordinar la entrega. La explicación del código (privado, de un solo uso, se muestra en persona y no por chat ni captura) vive en un modal dentro de la compra. La ventana de 48 h se explica solo al vendedor, en su vista de venta y en sus notificaciones; el comprador ve que puede reclamar, sin el plazo exacto ni la cuenta regresiva.
 - Consecuencias: el comprador conserva el derecho y el acceso a la disputa dentro de la ventana, pero no ve el vencimiento. El vendedor entiende cuándo se libera su cobro. Si se necesita comunicar el plazo al comprador por motivos legales, se hace fuera del chat compartido y con aprobación de producto.
+
+## D-073 - 2026-11-30 - aceptada
+
+**Identidad legal, fiscal y páginas públicas completas.**
+
+- Contexto: el MVP tenía páginas legales provisorias y la ficha fiscal decía monotributo. El titular confirmó que opera como responsable inscripto y pidió publicar la información de contacto y responsabilidad.
+- Decisión: REBIA queda identificada públicamente como operada por Alan Rojas Polanco, CUIL 20-39149163-2, responsable inscripto, con contacto en soporte@marketdesign.shop. Se publican “Cómo funciona”, preguntas frecuentes, términos y condiciones, política de privacidad, política de cookies, botón de arrepentimiento y “Quiénes somos”. La facturación se emite según la condición fiscal del comprador (A/B), a validar con contador.
+- Consecuencias: los textos legales describen la custodia, la Tasa, las disputas, los reembolsos, los cobros y los derechos de datos; no nombran a los proveedores internos de pagos ni de identidad. El canal de arrepentimiento queda disponible aunque el MVP no contemple el arrepentimiento como motivo general de disputa. Antes de producción, un abogado y un contador deben revisar los textos y el encuadre fiscal.
+
+## D-074 - 2026-11-30 - aceptada
+
+**Moderación puede retirar publicaciones activas.**
+
+- Contexto: las publicaciones se aprueban antes de salir, pero no había una acción de moderación para retirar una publicación ya activa con fotos falsas o contenido prohibido. Las denuncias solo se podían resolver o descartar, sin ocultar la publicación.
+- Decisión: agregar `POST /admin/listings/:id/remove` para admin y moderador. La publicación pasa a `deleted` (soft delete), se registra el motivo en `listing_deletions`, se resuelven las denuncias abiertas, se notifica al vendedor y se audita la acción. La UI de moderación lista pendientes, activas (con búsqueda) y denuncias, con acción “Eliminar” en las tres.
+- Consecuencias: una publicación vendida no se retira desde moderación: primero hay que resolver la orden para no romper pagos, disputas ni historial. Se mantiene la aprobación previa; si el equipo decide publicar automáticamente y moderar después, es un cambio de regla separado.
+
+## D-075 - 2026-11-30 - aceptada
+
+**Revisión el mismo día y push a moderación.**
+
+- Contexto: el flujo ya dejaba las publicaciones en `pending` hasta la aprobación, pero no había un SLA visible ni un aviso para moderación. Al probar, una publicación podía quedar pendiente sin que nadie se enterara, y el vendedor no veía claro que hubiera revisión.
+- Decisión: fijar la revisión el mismo día, casi inmediata en horario de atención. Al enviar a revisión, notificar a todos los usuarios `admin` y `moderator` con notificación in-app y Web Push, con enlace a `/admin/publicaciones`. Agregar “Notificaciones push” al panel de admin para que cada moderador active el aviso en su dispositivo. La UI de publicación y “Mis publicaciones” explican la revisión y el plazo.
+- Consecuencias: la aprobación sigue siendo manual; el push no aprueba solo. Si no hay nadie suscripto o fuera de horario, la publicación queda pendiente hasta la próxima revisión. Para push en producción se requieren las claves VAPID y HTTPS.

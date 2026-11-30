@@ -85,7 +85,7 @@ export const DELIVERY_LABELS: Record<string, string> = Object.fromEntries(
 
 export const STATUS_LABELS: Record<string, string> = {
   draft: 'Borrador',
-  pending: 'Pendiente de aprobación',
+  pending: 'En revisión',
   active: 'Activa',
   rejected: 'Rechazada',
   paused: 'Pausada',

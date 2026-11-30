@@ -6,6 +6,8 @@ import { usePathname, useRouter } from 'next/navigation';
 import {
   Archive,
   Banknote,
+  Bell,
+  BellRing,
   LayoutDashboard,
   LogOut,
   Megaphone,
@@ -57,6 +59,18 @@ const links = [
   },
   { href: '/admin/disputas', label: 'Disputas', roles: ['admin', 'support'], icon: Scale },
   { href: '/admin/resenas', label: 'Reseñas', roles: ['admin', 'support'], icon: Star },
+  {
+    href: '/notificaciones',
+    label: 'Notificaciones',
+    roles: ['admin', 'moderator'],
+    icon: Bell,
+  },
+  {
+    href: '/admin/notificaciones-push',
+    label: 'Notificaciones push',
+    roles: ['admin', 'moderator'],
+    icon: BellRing,
+  },
   {
     href: '/admin/configuracion',
     label: 'Configuración',

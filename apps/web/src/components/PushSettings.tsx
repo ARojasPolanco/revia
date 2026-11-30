@@ -99,7 +99,8 @@ export function PushSettings() {
         <div className="min-w-0 flex-1">
           <h2 className="text-sm font-bold text-neutral-900">Notificaciones push</h2>
           <p className="mt-1 text-sm leading-relaxed text-neutral-600">
-            Recibí avisos de compras, ventas, entregas y disputas en este dispositivo.
+            Recibí avisos de compras, ventas, publicaciones pendientes, entregas y disputas en este
+            dispositivo.
           </p>
 
           {state === 'unsupported' ? (

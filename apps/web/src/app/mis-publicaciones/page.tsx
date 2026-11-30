@@ -94,6 +94,8 @@ function MyListingsContent() {
     await runAction(id, () => apiFetch(`/listings/${id}/archive`, { method: 'POST' }));
   }
 
+  const pendingCount = listings.filter((listing) => listing.status === 'pending').length;
+
   return (
     <main className="mx-auto flex min-h-screen w-full max-w-4xl flex-col gap-6 px-5 py-12">
       <PageHeader
@@ -105,6 +107,20 @@ function MyListingsContent() {
         description="Gestioná tus artículos y su estado."
         title="Mis publicaciones"
       />
+
+      {!loading && pendingCount > 0 ? (
+        <div className="rounded-2xl border border-teal-200 bg-teal-50 p-4 text-sm leading-relaxed text-teal-900">
+          <p className="font-bold">
+            {pendingCount === 1
+              ? 'Tenés 1 publicación en revisión.'
+              : `Tenés ${pendingCount} publicaciones en revisión.`}
+          </p>
+          <p className="mt-1">
+            La revisión es el mismo día. En horario de atención suele ser en minutos; te avisamos
+            por notificación cuando esté aprobada.
+          </p>
+        </div>
+      ) : null}
 
       {loading ? <p className="text-sm text-neutral-500">Cargando…</p> : null}
 

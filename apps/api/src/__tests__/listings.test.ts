@@ -6,6 +6,7 @@ import { sequelize } from '../config/database.js';
 import { migrateUp } from '../config/migrator.js';
 import { Listing } from '../modules/listings/listing.model.js';
 import { ListingDeletion } from '../modules/listings/listingDeletion.model.js';
+import { Notification } from '../modules/notifications/notification.model.js';
 import { User } from '../modules/users/user.model.js';
 import { seedCategories } from '../seeders/categories.js';
 
@@ -249,6 +250,54 @@ describe('publicaciones', () => {
     const resubmitted = await seller.post(`/api/v1/listings/${listingId}/submit`);
     expect(resubmitted.status).toBe(200);
     expect(resubmitted.body.listing.status).toBe('pending');
+  });
+
+  it('permite a moderación retirar una publicación activa con motivo', async () => {
+    const seller = await createSeller('seller-remove@revia.test');
+    const { response: created } = await createDraftListing(seller);
+    const listingId = created.body.listing.id as string;
+
+    await uploadThreePhotos(seller, listingId);
+    await seller.post(`/api/v1/listings/${listingId}/submit`);
+
+    const admin = await createAdmin('admin-remove@revia.test');
+    await admin.post(`/api/v1/admin/listings/${listingId}/approve`);
+
+    const removed = await admin
+      .post(`/api/v1/admin/listings/${listingId}/remove`)
+      .send({ reason: 'Las fotos son de catálogo y no muestran el artículo real.' });
+
+    expect(removed.status).toBe(200);
+    expect(removed.body.message).toContain('retirada');
+
+    const stored = await Listing.findByPk(listingId);
+    expect(stored?.status).toBe('deleted');
+    expect(stored?.isDeleted).toBe(true);
+
+    const deletion = await ListingDeletion.findOne({ where: { listingId } });
+    expect(deletion?.reasonNote).toContain('moderación');
+
+    const publicAfter = await request(app).get('/api/v1/listings');
+    expect(publicAfter.body.listings).toHaveLength(0);
+  });
+
+  it('notifica a moderación cuando una publicación entra en revisión', async () => {
+    await createAdmin('admin-notify@revia.test');
+    const adminUser = await User.findOne({ where: { email: 'admin-notify@revia.test' } });
+    const seller = await createSeller('seller-notify@revia.test');
+    const { response: created } = await createDraftListing(seller);
+    const listingId = created.body.listing.id as string;
+
+    await uploadThreePhotos(seller, listingId);
+    const submitted = await seller.post(`/api/v1/listings/${listingId}/submit`);
+    expect(submitted.status).toBe(200);
+
+    const notification = await Notification.findOne({
+      where: { userId: adminUser!.id, type: 'listing_pending' },
+    });
+
+    expect(notification).toBeTruthy();
+    expect(notification?.body).toContain('espera aprobación');
   });
 
   it('bloquea el envío con menos de 3 fotos', async () => {

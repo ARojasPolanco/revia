@@ -117,7 +117,7 @@ Estados: `draft`, `pending`, `active`, `rejected`, `paused`, `sold`, `deleted`.
 
 Motivos de eliminación: `sold_elsewhere`, `no_longer_selling`, `no_interest`, `wrong_price`, `mistaken_listing` y `other`. `other` requiere `reasonNote`.
 
-Flujo: `POST /listings` crea el borrador → `POST /listings/:id/photos` agrega imágenes → `POST /listings/:id/submit` envía a moderación → aprobación/rechazo desde admin. Las fotos se procesan con `sharp` (1600 px + thumbnail 400 px) y en desarrollo se sirven desde `/uploads`; producción usará R2/Cloudinary.
+Flujo: `POST /listings` crea el borrador → `POST /listings/:id/photos` agrega imágenes → `POST /listings/:id/submit` envía a moderación → aprobación/rechazo desde admin. Al enviar a revisión se notifica a admin y moderadores por in-app y Web Push, con enlace a `/admin/publicaciones`; la revisión es el mismo día. Las fotos se procesan con `sharp` (1600 px + thumbnail 400 px) y en desarrollo se sirven desde `/uploads`; producción usará R2/Cloudinary.
 
 ## 7. Ofertas
 
@@ -401,38 +401,39 @@ Los mensajes de sistema (`isSystem: true`, `senderId: null`) los envía REBIA. A
 
 ## 14. Admin
 
-| Método | Ruta                                     | Rol                     | Descripción                                                                                 |
-| ------ | ---------------------------------------- | ----------------------- | ------------------------------------------------------------------------------------------- |
-| GET    | `/admin/metrics`                         | admin                   | KPIs y serie de 14 días.                                                                    |
-| GET    | `/admin/users`                           | admin                   | Búsqueda por `q`, `role`, `status`, `kycStatus`.                                            |
-| GET    | `/admin/users/:id`                       | admin                   | Detalle, KYC y actividad.                                                                   |
-| PATCH  | `/admin/users/:id`                       | admin                   | `isSuspended`, `role`, `reason`. No permite auto-cambio.                                    |
-| GET    | `/admin/kyc?status=manual_review`        | admin, support          | Cola de verificaciones.                                                                     |
-| POST   | `/admin/kyc/:userId/review`              | admin, support          | `approved` o `rejected` con motivo.                                                         |
-| GET    | `/admin/payments?tab=ready`              | admin, support, finance | Bandeja operativa: `ready`, `processing`, `waiting`, `attention`, `no_pay`, `paid` o `all`. |
-| GET    | `/admin/payments/:orderId`               | admin, support, finance | Detalle único con timeline, disputa, reembolsos y permisos.                                 |
-| POST   | `/admin/payments/:orderId/start`         | admin, finance          | Inicia el pago (pasa a “Pago en proceso”).                                                  |
-| POST   | `/admin/payments/:orderId/confirm`       | admin, finance          | Confirma transferencia con `operationId`.                                                   |
-| POST   | `/admin/payments/:orderId/retry`         | admin, finance          | Reintenta un pago fallido con `reason`.                                                     |
-| POST   | `/admin/payments/:orderId/notify-seller` | admin, finance          | Avisa al vendedor qué dato falta para cobrar.                                               |
-| GET    | `/admin/orders`                          | admin, support, finance | Órdenes con `q`, `status`, paginación.                                                      |
-| GET    | `/admin/orders/:id`                      | admin, support, finance | Detalle, pago, payout, reembolsos e historial.                                              |
-| GET    | `/admin/listings?status=pending`         | admin, moderator        | Cola de moderación.                                                                         |
-| GET    | `/admin/listings/deleted`                | admin, moderator        | Auditoría paginada de eliminadas, motivos y valor perdido.                                  |
-| POST   | `/admin/listings/:id/approve`            | admin, moderator        | Aprueba (`pending` → `active`).                                                             |
-| POST   | `/admin/listings/:id/reject`             | admin, moderator        | Rechaza con motivo (`reason` 5–500).                                                        |
-| GET    | `/admin/reports?status=open`             | admin, moderator        | Denuncias de publicaciones.                                                                 |
-| POST   | `/admin/reports/:id/resolve`             | admin, moderator        | `resolved` o `dismissed`.                                                                   |
-| GET    | `/admin/payouts`                         | admin, finance          | Cola.                                                                                       |
-| POST   | `/admin/payouts/:id/mark-paid`           | admin, finance          | Transferencia realizada.                                                                    |
-| GET    | `/admin/disputes`                        | admin, support          | Bandeja.                                                                                    |
-| GET    | `/admin/disputes/:id`                    | admin, support          | Perfiles, evidencia y dos hilos privados.                                                   |
-| POST   | `/admin/disputes/:id/private-messages`   | admin, support          | Mensaje privado al comprador o vendedor.                                                    |
-| POST   | `/admin/disputes/:id/resolve`            | admin, support          | Resolución.                                                                                 |
-| GET    | `/admin/reviews/reports`                 | admin, support          | Denuncias de reseñas.                                                                       |
-| POST   | `/admin/reviews/reports/:id/resolve`     | admin, support          | Resolución.                                                                                 |
-| POST   | `/admin/notifications/broadcast`         | admin                   | Aviso masivo (`all`, `buyers`, `sellers`, `role`).                                          |
-| GET    | `/admin/audit-logs`                      | admin                   | Auditoría con `q`, `action`, `entityType`, `actorId`.                                       |
+| Método | Ruta                                     | Rol                     | Descripción                                                                                               |
+| ------ | ---------------------------------------- | ----------------------- | --------------------------------------------------------------------------------------------------------- |
+| GET    | `/admin/metrics`                         | admin                   | KPIs y serie de 14 días.                                                                                  |
+| GET    | `/admin/users`                           | admin                   | Búsqueda por `q`, `role`, `status`, `kycStatus`.                                                          |
+| GET    | `/admin/users/:id`                       | admin                   | Detalle, KYC y actividad.                                                                                 |
+| PATCH  | `/admin/users/:id`                       | admin                   | `isSuspended`, `role`, `reason`. No permite auto-cambio.                                                  |
+| GET    | `/admin/kyc?status=manual_review`        | admin, support          | Cola de verificaciones.                                                                                   |
+| POST   | `/admin/kyc/:userId/review`              | admin, support          | `approved` o `rejected` con motivo.                                                                       |
+| GET    | `/admin/payments?tab=ready`              | admin, support, finance | Bandeja operativa: `ready`, `processing`, `waiting`, `attention`, `no_pay`, `paid` o `all`.               |
+| GET    | `/admin/payments/:orderId`               | admin, support, finance | Detalle único con timeline, disputa, reembolsos y permisos.                                               |
+| POST   | `/admin/payments/:orderId/start`         | admin, finance          | Inicia el pago (pasa a “Pago en proceso”).                                                                |
+| POST   | `/admin/payments/:orderId/confirm`       | admin, finance          | Confirma transferencia con `operationId`.                                                                 |
+| POST   | `/admin/payments/:orderId/retry`         | admin, finance          | Reintenta un pago fallido con `reason`.                                                                   |
+| POST   | `/admin/payments/:orderId/notify-seller` | admin, finance          | Avisa al vendedor qué dato falta para cobrar.                                                             |
+| GET    | `/admin/orders`                          | admin, support, finance | Órdenes con `q`, `status`, paginación.                                                                    |
+| GET    | `/admin/orders/:id`                      | admin, support, finance | Detalle, pago, payout, reembolsos e historial.                                                            |
+| GET    | `/admin/listings?status=pending`         | admin, moderator        | Cola de moderación.                                                                                       |
+| GET    | `/admin/listings/deleted`                | admin, moderator        | Auditoría paginada de eliminadas, motivos y valor perdido.                                                |
+| POST   | `/admin/listings/:id/approve`            | admin, moderator        | Aprueba (`pending` → `active`).                                                                           |
+| POST   | `/admin/listings/:id/reject`             | admin, moderator        | Rechaza con motivo (`reason` 5-500).                                                                      |
+| POST   | `/admin/listings/:id/remove`             | admin, moderator        | Retira una publicación activa o pendiente con motivo, notifica al vendedor y resuelve denuncias abiertas. |
+| GET    | `/admin/reports?status=open`             | admin, moderator        | Denuncias de publicaciones.                                                                               |
+| POST   | `/admin/reports/:id/resolve`             | admin, moderator        | `resolved` o `dismissed`.                                                                                 |
+| GET    | `/admin/payouts`                         | admin, finance          | Cola.                                                                                                     |
+| POST   | `/admin/payouts/:id/mark-paid`           | admin, finance          | Transferencia realizada.                                                                                  |
+| GET    | `/admin/disputes`                        | admin, support          | Bandeja.                                                                                                  |
+| GET    | `/admin/disputes/:id`                    | admin, support          | Perfiles, evidencia y dos hilos privados.                                                                 |
+| POST   | `/admin/disputes/:id/private-messages`   | admin, support          | Mensaje privado al comprador o vendedor.                                                                  |
+| POST   | `/admin/disputes/:id/resolve`            | admin, support          | Resolución.                                                                                               |
+| GET    | `/admin/reviews/reports`                 | admin, support          | Denuncias de reseñas.                                                                                     |
+| POST   | `/admin/reviews/reports/:id/resolve`     | admin, support          | Resolución.                                                                                               |
+| POST   | `/admin/notifications/broadcast`         | admin                   | Aviso masivo (`all`, `buyers`, `sellers`, `role`).                                                        |
+| GET    | `/admin/audit-logs`                      | admin                   | Auditoría con `q`, `action`, `entityType`, `actorId`.                                                     |
 
 Cada acción administrativa relevante registra un evento en `audit_logs` con actor, entidad, resumen, datos, IP y user agent. El aviso masivo persiste `notifications` y luego envía push a las suscripciones de cada destinatario.
 

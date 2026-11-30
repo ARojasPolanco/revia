@@ -458,6 +458,27 @@ export async function submitListing(userId: string, listingId: string): Promise<
     attributes: normalized,
   });
 
+  const moderators = await User.findAll({
+    where: {
+      role: { [Op.in]: ['admin', 'moderator'] },
+      isDeleted: false,
+      isSuspended: false,
+    },
+    attributes: ['id'],
+  });
+
+  await Promise.all(
+    moderators.map((moderator) =>
+      createNotification({
+        userId: moderator.id,
+        type: 'listing_pending',
+        title: 'Publicación pendiente',
+        body: `"${listing.title}" espera aprobación.`,
+        data: { listingId, url: '/admin/publicaciones' },
+      })
+    )
+  );
+
   return getOwnerListing(userId, listingId);
 }
 
@@ -796,6 +817,65 @@ export async function rejectListing(
   const withRelations = await findWithRelations(listingId);
 
   return toListingView(withRelations ?? listing);
+}
+
+export async function removeListingByModerator(
+  adminId: string,
+  listingId: string,
+  reason: string
+): Promise<{ id: string; title: string }> {
+  const listing = await Listing.findByPk(listingId);
+
+  if (!listing || listing.isDeleted) {
+    throw new AppError('No encontramos esa publicación.', 404);
+  }
+
+  if (listing.status === 'sold') {
+    throw new AppError(
+      'Esta publicación ya tiene una venta. Resolvé la orden antes de retirarla.',
+      409
+    );
+  }
+
+  await sequelize.transaction(async (transaction) => {
+    await listing.update(
+      {
+        status: 'deleted',
+        isDeleted: true,
+        reviewedBy: adminId,
+        reviewedAt: new Date(),
+      },
+      { transaction }
+    );
+
+    await ListingDeletion.create(
+      {
+        listingId: listing.id,
+        sellerId: listing.sellerId,
+        categoryId: listing.categoryId,
+        listingTitle: listing.title,
+        priceArs: listing.priceArs,
+        reasonCode: 'other',
+        reasonNote: `Retirada por moderación: ${reason}`,
+      },
+      { transaction }
+    );
+
+    await ListingReport.update(
+      { status: 'resolved' },
+      { where: { listingId: listing.id, status: 'open' }, transaction }
+    );
+  });
+
+  await createNotification({
+    userId: listing.sellerId,
+    type: 'listing_removed',
+    title: 'Publicación retirada',
+    body: `"${listing.title}" fue retirada por moderación. Motivo: ${reason}`,
+    data: { listingId },
+  });
+
+  return { id: listing.id, title: listing.title };
 }
 
 export async function listReports(status = 'open') {

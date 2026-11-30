@@ -134,6 +134,12 @@ export const rejectListingSchema = z
   })
   .strict();
 
+export const removeListingSchema = z
+  .object({
+    reason: z.string().trim().min(5).max(500),
+  })
+  .strict();
+
 export const listListingsQuerySchema = z
   .object({
     q: z.string().trim().max(100).optional(),

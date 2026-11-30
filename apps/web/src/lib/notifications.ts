@@ -33,6 +33,10 @@ export function notificationHref(notification: NotificationItem): string {
     return '/ofertas';
   }
 
+  if (notification.type === 'listing_pending') {
+    return '/admin/publicaciones';
+  }
+
   if (notification.type.startsWith('listing_')) {
     return listingId ? '/mis-publicaciones' : '/mis-publicaciones';
   }

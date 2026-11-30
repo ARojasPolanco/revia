@@ -53,6 +53,9 @@ Tablero vivo del proyecto. Se actualiza al empezar y al terminar cada tarea. Si 
 - hCaptcha retirado del MVP: sin widget, sin campo `hcaptchaToken`, sin variables `HCAPTCHA_*`. El registro queda protegido por rate limit y verificación de email.
 - Chat de entrega por orden: botón “Contactar vendedor/comprador” en compras y ventas, `POST /me/orders/:id/chat`, y mensaje de sistema de REBIA al confirmar el pago para coordinar la entrega. El mensaje es neutral (sin código ni plazos); el comprador ve la explicación del código privado en un modal y el vendedor ve la ventana de 48 h solo en su vista y sus notificaciones.
 - Preparación de deploy documentada en `docs/PRODUCTION.md`: Neon, Render, Vercel, DNS en Hostinger, Google OAuth, Resend, R2, VAPID y checklist de smoke test. Pendiente ejecutar el despliegue y cargar las variables reales.
+- Páginas públicas completas: Cómo funciona, Preguntas frecuentes, Términos y condiciones, Política de privacidad, Política de cookies, Botón de arrepentimiento y Quiénes somos. Identidad legal/fiscal: Alan Rojas Polanco, CUIL 20-39149163-2, responsable inscripto; contacto soporte@marketdesign.shop.
+- Moderación: retiro de publicaciones activas o pendientes con motivo (`POST /admin/listings/:id/remove`), notificación al vendedor, resolución de denuncias abiertas y auditoría. La UI de moderación lista pendientes, activas con búsqueda y denuncias.
+- Revisión el mismo día (casi inmediata en horario de atención). Al enviar una publicación a revisión se notifica a admin/moderadores por in-app y Web Push; el panel admin tiene “Notificaciones push” para activarlas por dispositivo.
 - Campana del header con popover de notificaciones: últimas 6, contador de no leídas y “Ver todas”. Al abrir el panel se marcan como leídas al estilo Facebook (actualización optimista y persistencia).
 - Pendiente: revisión visual manual en mobile/desktop y definición de la paleta final.
 
@@ -475,8 +478,9 @@ Tablero vivo del proyecto. Se actualiza al empezar y al terminar cada tarea. Si 
 
 **Objetivo:** salir a producción en Bahía Blanca.
 
-- [ ] Términos, privacidad y "Cómo funciona".
-- [ ] Validar figura fiscal (monotributo, factura C) con contador.
+- [x] Términos, privacidad, cookies, “Cómo funciona”, FAQ, arrepentimiento y “Quiénes somos”.
+- [ ] Validar figura fiscal (responsable inscripto, factura A/B) con contador.
+- [x] Identidad legal/fiscal pública: Alan Rojas Polanco, CUIL 20-39149163-2, responsable inscripto; contacto soporte@marketdesign.shop.
 - [ ] CORS, CSP, Helmet y rate limits definitivos.
 - [ ] Revisión de secretos y rotación.
 - [ ] Migraciones en Neon; backups.

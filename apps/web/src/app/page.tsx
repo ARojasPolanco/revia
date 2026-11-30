@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/components/AuthProvider';
 import { HomeFeed } from '@/components/HomeFeed';
+import { HomeHero } from '@/components/HomeHero';
 import { kycRequired } from '@/lib/kyc';
 import { isStaffRole } from '@/lib/roles';
 
@@ -34,22 +35,7 @@ export default function HomePage() {
   if (!user) {
     return (
       <main className="mx-auto flex min-h-screen w-full max-w-6xl flex-col gap-8 px-5 py-8 sm:py-10">
-        <section className="max-w-2xl">
-          <p className="text-xs font-bold uppercase tracking-wide text-teal-700">Bahía Blanca</p>
-          <h1 className="mt-2 text-3xl font-black leading-tight tracking-tight text-neutral-900 sm:text-4xl">
-            Comprá y vendé usado cerca de casa.
-          </h1>
-          <p className="mt-3 text-sm leading-relaxed text-neutral-600">
-            Artículos de segunda mano entre particulares, con pago protegido y vendedores
-            verificados.
-          </p>
-          <div className="mt-4 flex flex-wrap gap-x-4 gap-y-1 text-xs font-semibold text-neutral-500">
-            <span>Pago protegido</span>
-            <span>Vendedores verificados</span>
-            <span>Soporte local</span>
-          </div>
-        </section>
-
+        <HomeHero />
         <HomeFeed />
       </main>
     );

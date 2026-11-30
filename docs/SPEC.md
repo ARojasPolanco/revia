@@ -118,6 +118,8 @@ No hay en el MVP. Quedan fuera suscripciones, destacados pagos y publicidad.
 - Checklist objetivo: categoría correcta, fotos nítidas y reales, descripción coherente, sin datos de contacto, sin artículos prohibidos, sin réplicas, sin spam.
 - Rechazo con motivo obligatorio.
 - El vendedor puede editar y reenviar; vuelve a la cola completa.
+- **SLA de revisión: mismo día.** En horario de atención, la aprobación debe ser casi inmediata; fuera de horario queda para la próxima revisión. Al enviar a revisión se notifica a admin y moderadores (in-app + push) para que puedan aprobar.
+- Moderación puede retirar una publicación activa o pendiente con motivo obligatorio; se notifica al vendedor, se resuelven las denuncias abiertas y queda registro de auditoría. Una publicación vendida no se retira: primero se resuelve la orden.
 - Denuncias de usuarios sobre publicaciones se revisan por separado.
 
 ## 6. Ofertas (regateo)
@@ -493,12 +495,14 @@ KPIs a instrumentar:
 
 ## 21. Legal y fiscal (MVP)
 
-- **Figura:** monotributo.
-- **Facturación:** factura C por la Tasa de REBIA.
-- **Impuestos:** validar con contador antes de producción; IVA y percepciones según corresponda.
-- **Documentos:** términos y condiciones, política de privacidad y "Cómo funciona".
+- **Titular:** Alan Rojas Polanco, CUIL 20-39149163-2.
+- **Figura:** responsable inscripto.
+- **Contacto:** soporte@marketdesign.shop.
+- **Facturación:** comprobante A o B según la condición fiscal del comprador; validar con contador antes de producción.
+- **Impuestos:** IVA y percepciones según corresponda; validar con contador.
+- **Documentos públicos:** “Cómo funciona”, preguntas frecuentes, términos y condiciones, política de privacidad, política de cookies, botón de arrepentimiento y “Quiénes somos”.
 - **Datos personales:** Ley 25.326. Minimización, consentimiento, derecho de acceso y baja.
-- **Consumidor:** Ley 24.240. Información clara de precios, Tasa, plazos y derecho de reclamo.
+- **Consumidor:** Ley 24.240. Información clara de precios, Tasa, plazos, derecho de reclamo y canal de revocación.
 - **Jurisdicción:** Argentina.
 - **Retención:** datos de órdenes y pagos según obligaciones fiscales/contables; biometría solo en el proveedor.
 - **No se promete** una garantía legal distinta a la política de disputas del MVP.

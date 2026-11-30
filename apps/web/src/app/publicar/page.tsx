@@ -237,6 +237,12 @@ function PublishContent() {
           </p>
         ) : null}
 
+        <div className="rounded-xl border border-teal-200 bg-teal-50 p-3 text-xs leading-relaxed text-teal-900">
+          <strong>Revisión el mismo día.</strong> Tu publicación entra en revisión y la aprobamos el
+          mismo día. En horario de atención suele ser en minutos. Te avisamos por notificación
+          cuando esté aprobada.
+        </div>
+
         <button
           className="w-full rounded-xl bg-teal-700 px-4 py-3 text-sm font-semibold text-white disabled:opacity-60"
           type="submit"

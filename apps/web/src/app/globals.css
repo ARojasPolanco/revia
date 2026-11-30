@@ -210,3 +210,130 @@ option {
     font-size: 16px;
   }
 }
+
+.legal-prose {
+  color: #47564e;
+  font-size: 0.9375rem;
+  line-height: 1.75;
+}
+
+.legal-prose > section + section {
+  margin-top: 2.5rem;
+  padding-top: 2.5rem;
+  border-top: 1px solid #d6ded6;
+}
+
+.legal-prose h2 {
+  margin-bottom: 0.75rem;
+  color: #26332d;
+  font-size: 1.3rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+}
+
+.legal-prose h3 {
+  margin-top: 1.5rem;
+  margin-bottom: 0.5rem;
+  color: #26332d;
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.legal-prose p {
+  margin-top: 0.75rem;
+}
+
+.legal-prose ul,
+.legal-prose ol {
+  margin-top: 0.75rem;
+  padding-left: 1.25rem;
+}
+
+.legal-prose ul {
+  list-style: disc;
+}
+
+.legal-prose ol {
+  list-style: decimal;
+}
+
+.legal-prose li {
+  margin-top: 0.4rem;
+  padding-left: 0.15rem;
+}
+
+.legal-prose li > ul,
+.legal-prose li > ol {
+  margin-top: 0.35rem;
+}
+
+.legal-prose strong {
+  color: #26332d;
+  font-weight: 700;
+}
+
+.legal-prose a {
+  color: #3f6754;
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+
+.legal-prose a:hover {
+  color: #2f5342;
+}
+
+.legal-prose table {
+  width: 100%;
+  margin-top: 1rem;
+  border-collapse: collapse;
+  font-size: 0.8125rem;
+}
+
+.legal-prose th {
+  border-bottom: 1px solid #b9c9be;
+  padding: 0.55rem 0.7rem;
+  color: #26332d;
+  font-weight: 700;
+  text-align: left;
+  vertical-align: top;
+}
+
+.legal-prose td {
+  border-bottom: 1px solid #d6ded6;
+  padding: 0.55rem 0.7rem;
+  vertical-align: top;
+}
+
+.legal-prose tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.legal-prose blockquote {
+  margin-top: 1rem;
+  border-left: 3px solid #7fa08f;
+  background: #f4f7f3;
+  padding: 0.75rem 1rem;
+  color: #3a4841;
+}
+
+.legal-prose code {
+  border-radius: 0.35rem;
+  background: #e6efea;
+  padding: 0.1rem 0.35rem;
+  font-size: 0.8125rem;
+}
+
+.legal-prose .legal-note {
+  margin-top: 1.25rem;
+  border: 1px solid #d6ded6;
+  border-radius: 1rem;
+  background: #fcfefa;
+  padding: 1rem 1.15rem;
+}
+
+.legal-prose .legal-note p:first-child {
+  margin-top: 0;
+}

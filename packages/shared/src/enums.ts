@@ -229,6 +229,8 @@ export type PayoutAccountStatus = (typeof PAYOUT_ACCOUNT_STATUSES)[number];
 export const NOTIFICATION_TYPES = [
   'listing_approved',
   'listing_rejected',
+  'listing_removed',
+  'listing_pending',
   'new_message',
   'offer_received',
   'offer_accepted',

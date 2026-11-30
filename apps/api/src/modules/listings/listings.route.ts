@@ -5,6 +5,7 @@ import {
   createOfferSchema,
   deleteListingSchema,
   rejectListingSchema,
+  removeListingSchema,
   reportListingSchema,
   updateListingSchema,
 } from '@revia/shared';
@@ -137,6 +138,11 @@ adminListingsRouter.post(
   '/:id/reject',
   validateBody(rejectListingSchema),
   controller.rejectListing
+);
+adminListingsRouter.post(
+  '/:id/remove',
+  validateBody(removeListingSchema),
+  controller.removeListing
 );
 
 export const adminReportsRouter = Router();

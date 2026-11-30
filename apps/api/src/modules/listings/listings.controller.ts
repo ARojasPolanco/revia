@@ -317,6 +317,30 @@ export const rejectListing = catchAsync(async (req: Request, res: Response) => {
   });
 });
 
+export const removeListing = catchAsync(async (req: Request, res: Response) => {
+  const reason = (req.body as { reason: string }).reason;
+  const listing = await listingsService.removeListingByModerator(
+    req.user!.id,
+    parseId(req.params.id),
+    reason
+  );
+
+  await recordAudit({
+    actorId: req.user!.id,
+    action: 'listing.removed_by_moderation',
+    entityType: 'listing',
+    entityId: listing.id,
+    summary: `Retiró la publicación "${listing.title}" por moderación.`,
+    data: { reason },
+    ...auditContext(req),
+  });
+
+  res.status(200).json({
+    status: 'success',
+    message: 'Publicación retirada.',
+  });
+});
+
 export const adminListReports = catchAsync(async (req: Request, res: Response) => {
   const status = typeof req.query.status === 'string' ? req.query.status : 'open';
   const parsedStatus = z.enum(['open', 'resolved', 'dismissed']).safeParse(status);

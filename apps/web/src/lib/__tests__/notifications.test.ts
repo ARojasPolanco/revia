@@ -28,6 +28,9 @@ describe('notificationHref', () => {
     expect(notificationHref(item('listing_approved', { listingId: 'listing-1' }))).toBe(
       '/mis-publicaciones'
     );
+    expect(notificationHref(item('listing_pending', { listingId: 'listing-1' }))).toBe(
+      '/admin/publicaciones'
+    );
   });
 
   it('lleva payouts, disputas y KYC a la sección correcta', () => {
