@@ -354,8 +354,9 @@ Eventos mínimos:
    - Manuales, Eléctricas, Jardín, Seguridad e indumentaria.
    - Atributos: marca, potencia/tipo, accesorios.
 6. **Repuestos y accesorios para autos y motos**
-   - Autos, Motos, Accesorios y repuestos.
+   - Repuestos y accesorios de auto, Repuestos y accesorios de motos.
    - Atributos: marca, modelo, año, compatibilidad, número de parte.
+   - No se permiten vehículos completos: solo repuestos y accesorios.
 7. **Bicicletas y artículos deportivos**
    - Bicicletas, Fitness, Camping, Fútbol, Otros deportes.
    - Atributos: tipo, talle, marca.
@@ -389,6 +390,7 @@ No se permite publicar:
 - Documentos de identidad, datos personales, cuentas y credenciales.
 - Entradas, invitaciones y servicios.
 - Criptomonedas, dinero, tarjetas y valores.
+- Vehículos completos (autos, motos, camionetas, utilitarios) o carrocerías completas. Solo se permiten repuestos y accesorios.
 - Tabaco, vapeadores y alcohol.
 - Dispositivos médicos que requieran receta.
 - Especies protegidas y productos de marfil.

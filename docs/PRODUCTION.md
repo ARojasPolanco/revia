@@ -49,7 +49,7 @@ npm run seed:categories
 npm run seed:admin
 ```
 
-- `seed:categories` es obligatorio: carga los 9 rubros, 40 subcategorías y atributos.
+- `seed:categories` es obligatorio: carga los 9 rubros, 39 subcategorías y atributos.
 - `seed:admin` crea o promueve el admin y actualiza su contraseña. No lo ejecutes en cada deploy.
 - **No** ejecutes `npm run seed` ni `seed:dev` en producción: crean usuarios y publicaciones demo con contraseña conocida.
 - La configuración de negocio (Tasa, plazos, punto medio) usa los valores por defecto de `@revia/shared` hasta que la edites desde `/admin/configuracion`. No hace falta seed.

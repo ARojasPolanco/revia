@@ -234,6 +234,10 @@ export default function TermsPage() {
           <li>Documentos de identidad, datos personales, cuentas o credenciales.</li>
           <li>Entradas, invitaciones o servicios.</li>
           <li>Criptomonedas, dinero, tarjetas o valores.</li>
+          <li>
+            Vehículos completos (autos, motos, camionetas, utilitarios) o carrocerías completas.
+            Solo se permiten repuestos y accesorios.
+          </li>
           <li>Tabaco, vapeadores o alcohol.</li>
           <li>Dispositivos médicos que requieran receta.</li>
           <li>Especies protegidas o productos de marfil.</li>

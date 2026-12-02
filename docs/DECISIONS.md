@@ -604,3 +604,11 @@ Formato: `D-XXX · fecha · estado`. Estados: `aceptada`, `revisar`, `reemplazad
 - Contexto: el flujo ya dejaba las publicaciones en `pending` hasta la aprobación, pero no había un SLA visible ni un aviso para moderación. Al probar, una publicación podía quedar pendiente sin que nadie se enterara, y el vendedor no veía claro que hubiera revisión.
 - Decisión: fijar la revisión el mismo día, casi inmediata en horario de atención. Al enviar a revisión, notificar a todos los usuarios `admin` y `moderator` con notificación in-app y Web Push, con enlace a `/admin/publicaciones`. Agregar “Notificaciones push” al panel de admin para que cada moderador active el aviso en su dispositivo. La UI de publicación y “Mis publicaciones” explican la revisión y el plazo.
 - Consecuencias: la aprobación sigue siendo manual; el push no aprueba solo. Si no hay nadie suscripto o fuera de horario, la publicación queda pendiente hasta la próxima revisión. Para push en producción se requieren las claves VAPID y HTTPS.
+
+## D-076 - 2026-11-30 - aceptada
+
+**Autos y motos: solo repuestos y accesorios.**
+
+- Contexto: la subcategoría de autos y motos permitía publicar vehículos completos, que por su valor y complejidad no encajan en el modelo de custodia y entrega del MVP. Se busca que el rubro sea solo para repuestos y accesorios, como estéreos, luces o piezas.
+- Decisión: mantener el rubro “Repuestos y accesorios para autos y motos” (slug `autos-motos`) y dejar dos subcategorías: “Repuestos y accesorios de auto” (`autos-motos-autos`) y “Repuestos y accesorios de motos” (`autos-motos-motos`). Se desactiva la subcategoría genérica `autos-motos-accesorios` y sus publicaciones se reasignan a auto para no perderlas. Se prohíben vehículos completos en los términos y en la lista de artículos prohibidos.
+- Consecuencias: la taxonomía activa pasa a 39 subcategorías. Los slugs existentes de auto y moto se conservan para no romper publicaciones; el seed idempotente actualiza los nombres. Las publicaciones de vehículos completos que ya existan deben revisarse y retirarse desde moderación.

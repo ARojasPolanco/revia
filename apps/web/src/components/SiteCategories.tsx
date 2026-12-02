@@ -40,7 +40,7 @@ const shortNames: Record<string, string> = {
   'linea-blanca': 'Electrodomésticos',
   muebles: 'Muebles',
   herramientas: 'Herramientas',
-  'autos-motos': 'Autos y motos',
+  'autos-motos': 'Repuestos y accesorios',
   deportes: 'Deportes',
   infantil: 'Infantil',
   coleccionables: 'Coleccionables',

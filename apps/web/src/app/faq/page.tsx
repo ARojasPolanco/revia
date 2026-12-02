@@ -203,7 +203,8 @@ export default function FaqPage() {
             <p>
               Armas, drogas, medicamentos, alimentos, animales vivos, réplicas, artículos robados,
               materiales peligrosos, contenido para adultos, documentos, entradas, criptomonedas,
-              tabaco, alcohol y cualquier producto cuya venta esté prohibida por la ley argentina.
+              tabaco, alcohol, vehículos completos y cualquier producto cuya venta esté prohibida
+              por la ley argentina.
             </p>
           </FaqItem>
           <FaqItem question="¿Moderación puede eliminar mi publicación?">

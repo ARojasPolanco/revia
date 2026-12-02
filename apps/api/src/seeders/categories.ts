@@ -208,11 +208,14 @@ const categories: CategorySeed[] = [
     name: 'Repuestos y accesorios para autos y motos',
     slug: 'autos-motos',
     subcategories: [
-      { name: 'Autos', slug: 'autos-motos-autos', attributes: vehicleAttributes },
-      { name: 'Motos', slug: 'autos-motos-motos', attributes: vehicleAttributes },
       {
-        name: 'Accesorios y repuestos',
-        slug: 'autos-motos-accesorios',
+        name: 'Repuestos y accesorios de auto',
+        slug: 'autos-motos-autos',
+        attributes: vehicleAttributes,
+      },
+      {
+        name: 'Repuestos y accesorios de motos',
+        slug: 'autos-motos-motos',
         attributes: vehicleAttributes,
       },
     ],
@@ -330,6 +333,7 @@ export async function seedCategories(): Promise<void> {
   }
 
   await deactivateLegacyLineaBlanca();
+  await deactivateLegacyVehicleAccessories();
 }
 
 async function deactivateLegacyLineaBlanca(): Promise<void> {
@@ -342,6 +346,23 @@ async function deactivateLegacyLineaBlanca(): Promise<void> {
   const fallback = await Category.findOne({ where: { slug: 'linea-blanca-otros' } });
 
   if (fallback) {
+    await Listing.update({ categoryId: fallback.id }, { where: { categoryId: legacy.id } });
+  }
+
+  await legacy.update({ isActive: false });
+}
+
+async function deactivateLegacyVehicleAccessories(): Promise<void> {
+  const legacy = await Category.findOne({ where: { slug: 'autos-motos-accesorios' } });
+
+  if (!legacy) {
+    return;
+  }
+
+  const fallback = await Category.findOne({ where: { slug: 'autos-motos-autos' } });
+
+  if (fallback) {
+    // La subcategoría genérica se retira; sus publicaciones pasan a auto para no perderlas.
     await Listing.update({ categoryId: fallback.id }, { where: { categoryId: legacy.id } });
   }
 

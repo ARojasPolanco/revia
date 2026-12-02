@@ -30,7 +30,7 @@ export function HomeHero() {
         ) : null}
       </div>
 
-      <div className="relative -mt-6 p-4 lg:mt-0 lg:flex lg:min-h-[620px] lg:items-end lg:p-10">
+      <div className="relative -mt-36 p-4 lg:mt-0 lg:flex lg:min-h-[620px] lg:items-end lg:p-10">
         <div className="w-full max-w-md rounded-[24px] border border-neutral-200/80 bg-surface p-6 shadow-2xl sm:p-7">
           <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-mustard">
             Bahía Blanca

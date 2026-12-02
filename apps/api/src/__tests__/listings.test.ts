@@ -186,6 +186,20 @@ describe('publicaciones', () => {
         (category: { slug: string }) => category.slug === 'linea-blanca-heladeras'
       )
     ).toBe(true);
+
+    const vehicles = response.body.categories.find(
+      (category: { slug: string }) => category.slug === 'autos-motos'
+    );
+    expect(vehicles.children).toHaveLength(2);
+    expect(vehicles.children.map((category: { name: string }) => category.name)).toEqual([
+      'Repuestos y accesorios de auto',
+      'Repuestos y accesorios de motos',
+    ]);
+    expect(
+      vehicles.children.some((category: { name: string }) =>
+        ['Autos', 'Motos', 'Accesorios y repuestos'].includes(category.name)
+      )
+    ).toBe(false);
   });
 
   it('crea borrador, sube 3 fotos, envía a revisión y se aprueba', async () => {
