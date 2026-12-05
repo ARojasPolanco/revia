@@ -1,8 +1,8 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useSearchParams } from 'next/navigation';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import {
   Bike,
@@ -54,10 +54,31 @@ function CategoryIcon({ slug, className }: { slug: string; className?: string })
 
 export function SiteCategories() {
   const pathname = usePathname();
+  const searchParams = useSearchParams();
   const reduceMotion = useReducedMotion();
   const [categories, setCategories] = useState<Category[]>([]);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+
+  const selectedCategoryId = searchParams?.get('categoryId') ?? '';
+
+  const selectedParent = useMemo(() => {
+    if (!selectedCategoryId) {
+      return null;
+    }
+
+    for (const category of categories) {
+      if (category.id === selectedCategoryId) {
+        return category;
+      }
+
+      if (category.children?.some((child) => child.id === selectedCategoryId)) {
+        return category;
+      }
+    }
+
+    return null;
+  }, [categories, selectedCategoryId]);
 
   useEffect(() => {
     apiFetch<{ categories: Category[] }>('/categories')
@@ -206,20 +227,32 @@ export function SiteCategories() {
         {!loading && categories.length > 0 ? (
           <div className="flex gap-2 overflow-x-auto py-2 lg:hidden">
             <Link
-              className="shrink-0 rounded-full border border-teal-600 bg-teal-50 px-3 py-1.5 text-xs font-semibold text-teal-900"
+              className={`shrink-0 rounded-full border px-3 py-1.5 text-xs font-semibold ${
+                selectedParent
+                  ? 'border-neutral-200 bg-white text-neutral-700'
+                  : 'border-teal-600 bg-teal-50 text-teal-900'
+              }`}
               href="/publicaciones"
             >
               Todo
             </Link>
-            {categories.map((category) => (
-              <Link
-                className="shrink-0 rounded-full border border-neutral-200 bg-white px-3 py-1.5 text-xs font-semibold text-neutral-700"
-                href={`/publicaciones?categoryId=${category.id}`}
-                key={category.id}
-              >
-                {shortNames[category.slug] ?? category.name}
-              </Link>
-            ))}
+            {categories.map((category) => {
+              const active = selectedParent?.id === category.id;
+
+              return (
+                <Link
+                  className={`shrink-0 rounded-full border px-3 py-1.5 text-xs font-semibold ${
+                    active
+                      ? 'border-teal-600 bg-teal-50 text-teal-900'
+                      : 'border-neutral-200 bg-white text-neutral-700'
+                  }`}
+                  href={`/publicaciones?categoryId=${category.id}`}
+                  key={category.id}
+                >
+                  {shortNames[category.slug] ?? category.name}
+                </Link>
+              );
+            })}
           </div>
         ) : null}
       </div>

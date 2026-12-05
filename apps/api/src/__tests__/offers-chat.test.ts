@@ -5,6 +5,7 @@ import { app } from '../app.js';
 import { sequelize } from '../config/database.js';
 import { migrateUp } from '../config/migrator.js';
 import { Offer } from '../modules/offers/offer.model.js';
+import { OfferNegotiation } from '../modules/offers/offerNegotiation.model.js';
 import { expireOffers } from '../modules/offers/offers.service.js';
 import { User } from '../modules/users/user.model.js';
 import { seedCategories } from '../seeders/categories.js';
@@ -113,7 +114,7 @@ beforeAll(async () => {
 
 beforeEach(async () => {
   await sequelize.query(
-    'TRUNCATE TABLE notifications, messages, conversations, offers, user_reports, user_blocks, favorites, follows, listing_reports, listing_photos, listings, payout_accounts, kyc_verifications, password_reset_tokens, email_verification_tokens, auth_identities, users RESTART IDENTITY CASCADE'
+    'TRUNCATE TABLE notifications, messages, conversations, offer_negotiations, offers, user_reports, user_blocks, favorites, follows, listing_reports, listing_photos, listings, payout_accounts, kyc_verifications, password_reset_tokens, email_verification_tokens, auth_identities, users RESTART IDENTITY CASCADE'
   );
 });
 
@@ -225,6 +226,120 @@ describe('ofertas, chat y notificaciones', () => {
 
     const offer = await Offer.findByPk(created.body.offer.id);
     expect(offer?.status).toBe('expired');
+  });
+
+  it('limita la negociación a 5 intentos y pausa 72 horas', async () => {
+    const seller = await createSeller('seller-attempts@revia.test');
+    const listingId = await createActiveListing(seller);
+    const { agent: buyer } = await registerVerifyAndLogin('buyer-attempts@revia.test');
+
+    const first = await buyer
+      .post(`/api/v1/listings/${listingId}/offers`)
+      .send({ amountArs: 12_000 });
+    const second = await seller
+      .post(`/api/v1/offers/${first.body.offer.id}/counter`)
+      .send({ amountArs: 13_500 });
+    const third = await buyer
+      .post(`/api/v1/offers/${second.body.offer.id}/counter`)
+      .send({ amountArs: 12_500 });
+    const fourth = await seller
+      .post(`/api/v1/offers/${third.body.offer.id}/counter`)
+      .send({ amountArs: 13_200 });
+    const fifth = await buyer
+      .post(`/api/v1/offers/${fourth.body.offer.id}/counter`)
+      .send({ amountArs: 12_800 });
+
+    expect(fifth.status).toBe(200);
+    expect(fifth.body.offer.negotiation.attemptsUsed).toBe(5);
+    expect(fifth.body.offer.negotiation.attemptsLimit).toBe(5);
+    expect(fifth.body.offer.negotiation.status).toBe('locked');
+    expect(new Date(fifth.body.offer.negotiation.lockedUntil).getTime()).toBeGreaterThan(
+      Date.now() + 71 * 60 * 60 * 1000
+    );
+
+    const blockedCounter = await seller
+      .post(`/api/v1/offers/${fifth.body.offer.id}/counter`)
+      .send({ amountArs: 13_000 });
+    expect(blockedCounter.status).toBe(409);
+    expect(blockedCounter.body.message).toContain('pausa');
+
+    const blockedOffer = await buyer
+      .post(`/api/v1/listings/${listingId}/offers`)
+      .send({ amountArs: 12_000 });
+    expect(blockedOffer.status).toBe(409);
+    expect(blockedOffer.body.message).toContain('pausa');
+  });
+
+  it('habilita una nueva sesión de negociación cuando termina la pausa de 72 horas', async () => {
+    const seller = await createSeller('seller-cooldown@revia.test');
+    const listingId = await createActiveListing(seller);
+    const { agent: buyer } = await registerVerifyAndLogin('buyer-cooldown@revia.test');
+
+    const first = await buyer
+      .post(`/api/v1/listings/${listingId}/offers`)
+      .send({ amountArs: 12_000 });
+    const second = await seller
+      .post(`/api/v1/offers/${first.body.offer.id}/counter`)
+      .send({ amountArs: 13_500 });
+    const third = await buyer
+      .post(`/api/v1/offers/${second.body.offer.id}/counter`)
+      .send({ amountArs: 12_500 });
+    const fourth = await seller
+      .post(`/api/v1/offers/${third.body.offer.id}/counter`)
+      .send({ amountArs: 13_200 });
+    await buyer.post(`/api/v1/offers/${fourth.body.offer.id}/counter`).send({ amountArs: 12_800 });
+
+    await OfferNegotiation.update(
+      { lockedUntil: new Date(Date.now() - 60_000) },
+      { where: { listingId } }
+    );
+
+    const restarted = await buyer
+      .post(`/api/v1/listings/${listingId}/offers`)
+      .send({ amountArs: 12_000 });
+
+    expect(restarted.status).toBe(201);
+    expect(restarted.body.offer.negotiation.status).toBe('active');
+    expect(restarted.body.offer.negotiation.attemptsUsed).toBe(1);
+  });
+
+  it('permite fijar la última contraoferta del vendedor durante la pausa y que el comprador la pague', async () => {
+    const seller = await createSeller('seller-final@revia.test');
+    const listingId = await createActiveListing(seller);
+    const { agent: buyer } = await registerVerifyAndLogin('buyer-final@revia.test');
+
+    for (let attempt = 1; attempt <= 4; attempt += 1) {
+      const offer = await buyer
+        .post(`/api/v1/listings/${listingId}/offers`)
+        .send({ amountArs: 12_000 });
+
+      if (attempt < 4) {
+        await seller.post(`/api/v1/offers/${offer.body.offer.id}/reject`);
+      } else {
+        const counter = await seller
+          .post(`/api/v1/offers/${offer.body.offer.id}/counter`)
+          .send({ amountArs: 14_000 });
+
+        expect(counter.status).toBe(200);
+        expect(counter.body.offer.direction).toBe('seller_to_buyer');
+        expect(counter.body.offer.negotiation.status).toBe('locked');
+
+        const blockedAccept = await buyer.post(`/api/v1/offers/${counter.body.offer.id}/accept`);
+        expect(blockedAccept.status).toBe(409);
+        expect(blockedAccept.body.message).toContain('fijar');
+
+        const pinned = await seller.post(`/api/v1/offers/${counter.body.offer.id}/pin`);
+        expect(pinned.status).toBe(200);
+        expect(pinned.body.offer.isFinalOffer).toBe(true);
+
+        const accepted = await buyer.post(`/api/v1/offers/${counter.body.offer.id}/accept`);
+        expect(accepted.status).toBe(200);
+        expect(accepted.body.offer.status).toBe('accepted');
+        expect(new Date(accepted.body.offer.paymentExpiresAt).getTime()).toBeGreaterThan(
+          Date.now() + 71 * 60 * 60 * 1000
+        );
+      }
+    }
   });
 
   it('crea chat, marca contacto, notifica y bloquea', async () => {

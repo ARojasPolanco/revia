@@ -261,8 +261,9 @@ Reglas:
 
 - Se devuelve al comprador por el pago original.
 - No se escribe una cuenta de destino manual.
-- Reembolso total: anula payout pendiente y cierra la venta como reembolsada.
-- Reembolso parcial: permitido fuera de una disputa en las etapas que ya soporta el backend. No se permite si el payout ya fue pagado. Queda pendiente una batería de tests específica para parciales.
+- El máximo reembolsable es el precio del artículo menos el cupón aplicado. La Tasa de REBIA y el punto medio no se devuelven.
+- Reembolso total del artículo: anula payout pendiente y cierra la venta como reembolsada.
+- Reembolso parcial del artículo: permitido fuera de una disputa en las etapas que ya soporta el backend. No se permite si el payout ya fue pagado. Queda pendiente una batería de tests específica para parciales.
 - Si la orden ya está completada o el payout está en proceso, el parcial se sigue derivando a disputa por ahora.
 - Si el payout ya fue pagado, no se permite reembolso directo.
 

@@ -370,8 +370,9 @@ export default function FaqPage() {
           </FaqItem>
           <FaqItem question="¿Cómo elijo el reembolso?">
             <p>
-              Podés pedir dinero (incluye la Tasa de REBIA) o un cupón por el valor del artículo
-              (sin Tasa, válido 90 días, un solo uso y no combinable con ofertas).
+              Podés pedir dinero por el precio del artículo menos el cupón aplicado (sin la Tasa de
+              REBIA ni el punto medio) o un cupón por el valor del artículo (sin Tasa, válido 90
+              días, un solo uso y no combinable con ofertas).
             </p>
           </FaqItem>
           <FaqItem question="¿Cuánto tarda el reembolso?">

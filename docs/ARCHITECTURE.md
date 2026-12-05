@@ -242,6 +242,7 @@ Tablas principales:
 | `favorites`                 | Favoritos por usuario/publicación.                          |
 | `follows`                   | Seguimiento entre usuarios.                                 |
 | `offers`                    | Oferta, contraoferta, estado, vencimiento.                  |
+| `offer_negotiations`        | Sesión por comprador/publicación, intentos y pausa.         |
 | `orders`                    | Orden, snapshot de precios, estado, modalidad.              |
 | `order_events`              | Historial de transiciones.                                  |
 | `delivery_codes`            | Código de 6 dígitos, hash, usado, vencimiento.              |
@@ -372,7 +373,7 @@ Se reutilizan patrones y módulos, adaptados a TypeScript:
 - Migración `010_disputes_coupons_reviews`: `disputes`, `dispute_events`, `dispute_evidence`, `coupons`, `coupon_redemptions`, `reviews` y `review_reports`; agrega cupón a órdenes.
 - Disputa desde `delivered` dentro de 48 h; orden `disputed`, payout bloqueado y SLA de 72 h.
 - Mensajes, evidencia por enlace/texto, oferta del vendedor y resolución desde soporte/admin.
-- Reembolso Talo `FULL`/`PARTIAL` idempotente; orden `refunded`, payout anulado y seguimiento de estado de reembolso en conciliación.
+- Reembolso Talo `PARTIAL` por el precio del artículo (sin Tasa ni punto medio), idempotente; orden `refunded`, payout anulado y seguimiento de estado de reembolso en conciliación.
 - Cupones por valor del artículo, 90 días, un uso y sin combinar con ofertas; reserva al crear la orden y liberación al cancelar/vencer.
 - Reseñas bidireccionales 1-5, ventana de 30 días, promedio público, denuncia y ocultamiento por moderación.
 - UI: `/disputas`, `/disputas/[id]`, `/admin/disputas`, `/cupones`, `/admin/resenas` y reseñas en compras/ventas/perfil.

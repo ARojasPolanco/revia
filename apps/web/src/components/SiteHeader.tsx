@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { Suspense, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
@@ -258,7 +258,11 @@ export function SiteHeader() {
         <SiteSearch />
       </div>
 
-      {showCategories ? <SiteCategories /> : null}
+      {showCategories ? (
+        <Suspense fallback={null}>
+          <SiteCategories />
+        </Suspense>
+      ) : null}
     </header>
   );
 }

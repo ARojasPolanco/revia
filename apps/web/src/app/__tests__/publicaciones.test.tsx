@@ -109,4 +109,71 @@ describe('ListingsPage', () => {
       );
     });
   });
+
+  it('muestra las subcategorías antes que las publicaciones al elegir un rubro', async () => {
+    const mockedApiFetch = vi.mocked(apiFetch);
+
+    mockedApiFetch.mockImplementation(((path: string) => {
+      if (path.startsWith('/categories')) {
+        return Promise.resolve({
+          categories: [
+            {
+              id: 'parent-1',
+              name: 'Ropa, calzado y accesorios',
+              slug: 'moda',
+              attributes: [],
+              children: [{ id: 'child-1', name: 'Mujer', slug: 'moda-mujer', attributes: [] }],
+            },
+          ],
+        });
+      }
+
+      return Promise.resolve({ listings: [listing] });
+    }) as typeof apiFetch);
+
+    navigationState.search = 'categoryId=parent-1';
+
+    render(<ListingsPage />);
+
+    expect(
+      await screen.findByRole('heading', { name: 'Ropa, calzado y accesorios' })
+    ).toBeInTheDocument();
+
+    const subcategory = screen.getByRole('link', { name: 'Mujer' });
+    expect(subcategory).toHaveAttribute('href', '/publicaciones?categoryId=child-1');
+    expect(mockedApiFetch).not.toHaveBeenCalledWith(expect.stringContaining('/listings?'));
+  });
+
+  it('muestra las publicaciones de la subcategoría elegida', async () => {
+    const mockedApiFetch = vi.mocked(apiFetch);
+
+    mockedApiFetch.mockImplementation(((path: string) => {
+      if (path.startsWith('/categories')) {
+        return Promise.resolve({
+          categories: [
+            {
+              id: 'parent-1',
+              name: 'Ropa, calzado y accesorios',
+              slug: 'moda',
+              attributes: [],
+              children: [{ id: 'child-1', name: 'Mujer', slug: 'moda-mujer', attributes: [] }],
+            },
+          ],
+        });
+      }
+
+      return Promise.resolve({ listings: [listing] });
+    }) as typeof apiFetch);
+
+    navigationState.search = 'categoryId=child-1';
+
+    render(<ListingsPage />);
+
+    expect(await screen.findByRole('heading', { name: 'Mujer' })).toBeInTheDocument();
+    expect(
+      screen.getByRole('link', { name: '← Volver a Ropa, calzado y accesorios' })
+    ).toHaveAttribute('href', '/publicaciones?categoryId=parent-1');
+    expect(await screen.findByText('Campera de prueba')).toBeInTheDocument();
+    expect(mockedApiFetch).toHaveBeenCalledWith(expect.stringContaining('categoryId=child-1'));
+  });
 });

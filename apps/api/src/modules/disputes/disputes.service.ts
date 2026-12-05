@@ -98,6 +98,9 @@ export interface DisputeView {
     title: string;
     status: string;
     itemPriceArs: number;
+    couponAmountArs: number;
+    tasaAmountArs: number;
+    refundableAmountArs: number;
     totalAmountArs: number;
     sellerPayoutArs: number;
     deliveredAt: Date | null;
@@ -167,6 +170,8 @@ const disputeIncludes: Includeable[] = [
       'listingTitleSnapshot',
       'status',
       'itemPriceArs',
+      'couponAmountArs',
+      'tasaAmountArs',
       'totalAmountArs',
       'sellerPayoutArs',
       'deliveredAt',
@@ -209,6 +214,8 @@ const disputeIncludes: Includeable[] = [
 function toDisputeView(dispute: Dispute): DisputeView {
   const related = dispute as DisputeWithRelations;
   const latestRefund = related.order?.refunds?.[0];
+  const itemPriceArs = related.order?.itemPriceArs ?? 0;
+  const couponAmountArs = related.order?.couponAmountArs ?? 0;
   const visibleEvents = (related.events ?? []).filter(
     (event) => !(event.type === 'message' && event.actor?.role && isStaff(event.actor.role))
   );
@@ -234,7 +241,10 @@ function toDisputeView(dispute: Dispute): DisputeView {
       id: dispute.orderId,
       title: related.order?.listingTitleSnapshot ?? 'Orden de REBIA',
       status: related.order?.status ?? 'disputed',
-      itemPriceArs: related.order?.itemPriceArs ?? 0,
+      itemPriceArs,
+      couponAmountArs,
+      tasaAmountArs: related.order?.tasaAmountArs ?? 0,
+      refundableAmountArs: Math.max(0, itemPriceArs - couponAmountArs),
       totalAmountArs: related.order?.totalAmountArs ?? 0,
       sellerPayoutArs: related.order?.sellerPayoutArs ?? 0,
       deliveredAt: related.order?.deliveredAt ?? null,
@@ -990,20 +1000,23 @@ export async function resolveDispute(
       throw new AppError('Ya hay un reembolso pendiente para esta orden.', 409);
     }
 
-    const amountArs = input.amountArs ?? order.totalAmountArs;
+    const refundableArs = Math.max(0, order.itemPriceArs - order.couponAmountArs);
+    const amountArs = input.amountArs ?? refundableArs;
 
-    if (!Number.isInteger(amountArs) || amountArs <= 0 || amountArs > order.totalAmountArs) {
+    if (!Number.isInteger(amountArs) || amountArs <= 0 || amountArs > refundableArs) {
       throw new AppError('El monto del reembolso no es válido.', 422);
     }
 
-    const refundType = amountArs === order.totalAmountArs ? 'FULL' : 'PARTIAL';
+    // La Tasa de REBIA no se devuelve: la pasarela recibe siempre un reembolso
+    // parcial por el precio del artículo, aunque localmente cubra el total.
+    const refundType = amountArs === refundableArs ? 'FULL' : 'PARTIAL';
     let taloPayment;
 
     try {
-      taloPayment = await createTaloRefund(
-        payment.providerPaymentId,
-        refundType === 'FULL' ? { type: 'FULL' } : { type: 'PARTIAL', amountArs }
-      );
+      taloPayment = await createTaloRefund(payment.providerPaymentId, {
+        type: 'PARTIAL',
+        amountArs,
+      });
     } catch (error) {
       logger.error('No se pudo crear el reembolso en Talo', {
         disputeId,

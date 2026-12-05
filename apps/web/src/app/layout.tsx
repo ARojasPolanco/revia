@@ -5,6 +5,7 @@ import { AppChrome } from '@/components/AppChrome';
 import { AuthProvider } from '@/components/AuthProvider';
 import { DialogProvider } from '@/components/DialogProvider';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
+import { PublicConfigProvider } from '@/components/PublicConfigProvider';
 import { ServiceWorkerRegister } from '@/components/ServiceWorkerRegister';
 import './globals.css';
 
@@ -52,9 +53,11 @@ export default function RootLayout({ children }: Readonly<{ children: ReactNode 
         <ErrorBoundary>
           <ServiceWorkerRegister />
           <AuthProvider>
-            <DialogProvider>
-              <AppChrome>{children}</AppChrome>
-            </DialogProvider>
+            <PublicConfigProvider>
+              <DialogProvider>
+                <AppChrome>{children}</AppChrome>
+              </DialogProvider>
+            </PublicConfigProvider>
           </AuthProvider>
         </ErrorBoundary>
       </body>

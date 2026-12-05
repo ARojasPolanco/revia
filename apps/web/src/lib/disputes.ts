@@ -67,6 +67,9 @@ export interface Dispute {
     title: string;
     status: string;
     itemPriceArs: number;
+    couponAmountArs: number;
+    tasaAmountArs: number;
+    refundableAmountArs: number;
     totalAmountArs: number;
     sellerPayoutArs: number;
     deliveredAt: string | null;

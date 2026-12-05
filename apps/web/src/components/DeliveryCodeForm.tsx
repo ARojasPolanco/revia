@@ -8,9 +8,10 @@ import { ApiError, apiFetch } from '@/lib/api';
 interface Props {
   orderId: string;
   onValidated: () => void;
+  embedded?: boolean;
 }
 
-export function DeliveryCodeForm({ orderId, onValidated }: Props) {
+export function DeliveryCodeForm({ orderId, onValidated, embedded = false }: Props) {
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -44,7 +45,13 @@ export function DeliveryCodeForm({ orderId, onValidated }: Props) {
   }
 
   return (
-    <section className="flex flex-col gap-3 rounded-2xl border border-neutral-200 bg-white p-5 shadow-sm">
+    <section
+      className={
+        embedded
+          ? 'flex flex-col gap-3 border-t border-neutral-200 pt-4'
+          : 'flex flex-col gap-3 rounded-2xl border border-neutral-200 bg-white p-5 shadow-sm'
+      }
+    >
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
           <h2 className="text-sm font-bold text-neutral-900">Validar entrega</h2>

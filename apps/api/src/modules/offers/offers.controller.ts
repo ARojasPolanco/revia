@@ -67,6 +67,15 @@ export const cancelOffer = catchAsync(async (req: Request, res: Response) => {
   });
 });
 
+export const pinFinalOffer = catchAsync(async (req: Request, res: Response) => {
+  const offer = await offersService.pinFinalOffer(req.user!.id, parseId(req.params.id));
+
+  res.status(200).json({
+    status: 'success',
+    offer,
+  });
+});
+
 export const getMyOffers = catchAsync(async (req: Request, res: Response) => {
   const offers = await offersService.getMyOffers(req.user!.id);
 

@@ -14,13 +14,34 @@ function item(type: string, data: Record<string, unknown> = {}): NotificationIte
 }
 
 describe('notificationHref', () => {
-  it('lleva los mensajes nuevos y los pagos confirmados al chat', () => {
+  it('lleva los mensajes nuevos y los pagos confirmados al chat del comprador', () => {
     expect(notificationHref(item('new_message', { conversationId: 'chat-1' }))).toBe(
       '/chat/chat-1'
     );
     expect(notificationHref(item('payment_confirmed', { conversationId: 'chat-1' }))).toBe(
       '/chat/chat-1'
     );
+    expect(
+      notificationHref(
+        item('payment_confirmed', {
+          conversationId: 'chat-1',
+          orderId: 'order-1',
+          role: 'buyer',
+        })
+      )
+    ).toBe('/chat/chat-1');
+  });
+
+  it('lleva la venta pagada del vendedor directo al detalle de la venta', () => {
+    expect(
+      notificationHref(
+        item('payment_confirmed', {
+          conversationId: 'chat-1',
+          orderId: 'order-1',
+          role: 'seller',
+        })
+      )
+    ).toBe('/ventas/order-1');
   });
 
   it('lleva las ofertas y publicaciones a sus secciones', () => {

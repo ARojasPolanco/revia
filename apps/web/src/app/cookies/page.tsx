@@ -76,6 +76,17 @@ export default function CookiesPage() {
               </tr>
               <tr>
                 <td>
+                  <code>rebia_intro</code>
+                </td>
+                <td>Funcional</td>
+                <td>
+                  Recuerda que ya viste la animación de bienvenida para no repetirla en cada visita.
+                  No contiene datos personales.
+                </td>
+                <td>15 minutos</td>
+              </tr>
+              <tr>
+                <td>
                   <code>revia_oauth_state</code>
                 </td>
                 <td>Esencial / seguridad</td>

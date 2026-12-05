@@ -7,6 +7,7 @@ import { useAuth } from '@/components/AuthProvider';
 import { ListingCard } from '@/components/ListingCard';
 import { Stagger, StaggerItem } from '@/components/Motion';
 import { ApiError, apiFetch } from '@/lib/api';
+import { startDatabaseWarmup } from '@/lib/dbWake';
 import type { Listing } from '@/lib/listings';
 
 interface ListingsResponse {
@@ -86,7 +87,17 @@ export function HomeFeed() {
   }, [hasMore, page]);
 
   useEffect(() => {
-    void loadInitial();
+    let cancelled = false;
+
+    void startDatabaseWarmup().then(() => {
+      if (!cancelled) {
+        void loadInitial();
+      }
+    });
+
+    return () => {
+      cancelled = true;
+    };
   }, [loadInitial]);
 
   useEffect(() => {
@@ -116,9 +127,29 @@ export function HomeFeed() {
       return;
     }
 
-    apiFetch<{ listings: Listing[] }>('/me/feed')
-      .then((data) => setFollowing(data.listings))
-      .catch(() => setFollowing([]));
+    let cancelled = false;
+
+    void startDatabaseWarmup().then(() => {
+      if (cancelled) {
+        return;
+      }
+
+      apiFetch<{ listings: Listing[] }>('/me/feed')
+        .then((data) => {
+          if (!cancelled) {
+            setFollowing(data.listings);
+          }
+        })
+        .catch(() => {
+          if (!cancelled) {
+            setFollowing([]);
+          }
+        });
+    });
+
+    return () => {
+      cancelled = true;
+    };
   }, [user]);
 
   return (

@@ -234,6 +234,7 @@ beforeAll(async () => {
 });
 
 beforeEach(async () => {
+  vi.clearAllMocks();
   await sequelize.query(
     'TRUNCATE TABLE review_reports, reviews, dispute_evidence, dispute_events, disputes, coupon_redemptions, coupons, payout_events, payouts, refunds, payment_events, payments, delivery_codes, order_events, orders, notifications, messages, conversations, offers, user_reports, user_blocks, favorites, follows, listing_reports, listing_photos, listings, payout_accounts, kyc_verifications, password_reset_tokens, email_verification_tokens, auth_identities, users RESTART IDENTITY CASCADE'
   );
@@ -415,7 +416,7 @@ describe('disputas, reembolsos, cupones y reseñas', () => {
     expect(directMessage.status).toBe(409);
   });
 
-  it('resuelve con reembolso total de Talo y es idempotente', async () => {
+  it('resuelve con reembolso total del artículo sin la Tasa y es idempotente', async () => {
     const { buyer, order, payment } = await setupDispute({
       buyerEmail: 'buyer-refund-f8@revia.test',
     });
@@ -434,17 +435,35 @@ describe('disputas, reembolsos, cupones y reseñas', () => {
     expect(updatedOrder?.status).toBe('refunded');
 
     const refund = await Refund.findOne({ where: { orderId: order.id } });
-    expect(refund?.amountArs).toBe(order.totalAmountArs);
+    expect(refund?.amountArs).toBe(order.itemPriceArs);
+    expect(refund?.amountArs).toBe(order.totalAmountArs - order.tasaAmountArs);
     expect(refund?.refundType).toBe('FULL');
     expect(refund?.providerRefundId).toBeTruthy();
     expect(taloMock.createTaloRefund).toHaveBeenCalledWith(payment.providerPaymentId, {
-      type: 'FULL',
+      type: 'PARTIAL',
+      amountArs: order.itemPriceArs,
     });
 
     const duplicate = await admin
       .post(`/api/v1/admin/disputes/${disputeId}/resolve`)
       .send({ resolution: 'refund_money' });
     expect(duplicate.status).toBe(409);
+  });
+
+  it('no permite reembolsar más que el precio del artículo', async () => {
+    const { buyer, order } = await setupDispute({
+      buyerEmail: 'buyer-refund-cap-f8@revia.test',
+    });
+    const admin = await createAdmin('admin-refund-cap-f8@revia.test');
+    const opened = await openDispute(buyer, order.id);
+    const disputeId = opened.body.dispute.id as string;
+
+    const resolved = await admin
+      .post(`/api/v1/admin/disputes/${disputeId}/resolve`)
+      .send({ resolution: 'refund_money', amountArs: order.totalAmountArs });
+
+    expect(resolved.status).toBe(422);
+    expect(taloMock.createTaloRefund).not.toHaveBeenCalled();
   });
 
   it('resuelve con cupón y permite usarlo en una compra sin oferta', async () => {

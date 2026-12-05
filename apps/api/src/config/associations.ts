@@ -16,6 +16,7 @@ import { ListingDeletion } from '../modules/listings/listingDeletion.model.js';
 import { ListingReport } from '../modules/listings/listingReport.model.js';
 import { Notification } from '../modules/notifications/notification.model.js';
 import { Offer } from '../modules/offers/offer.model.js';
+import { OfferNegotiation } from '../modules/offers/offerNegotiation.model.js';
 import { DeliveryCode } from '../modules/orders/deliveryCode.model.js';
 import { Order } from '../modules/orders/order.model.js';
 import { OrderEvent } from '../modules/orders/orderEvent.model.js';
@@ -68,6 +69,10 @@ export function setupAssociations(): void {
   Offer.belongsTo(Listing, { foreignKey: 'listingId', as: 'listing' });
   Offer.belongsTo(User, { foreignKey: 'buyerId', as: 'buyer' });
   Offer.belongsTo(User, { foreignKey: 'sellerId', as: 'seller' });
+
+  OfferNegotiation.belongsTo(Listing, { foreignKey: 'listingId', as: 'listing' });
+  OfferNegotiation.belongsTo(User, { foreignKey: 'buyerId', as: 'buyer' });
+  OfferNegotiation.belongsTo(User, { foreignKey: 'sellerId', as: 'seller' });
 
   Conversation.belongsTo(Listing, { foreignKey: 'listingId', as: 'listing' });
   Conversation.belongsTo(User, { foreignKey: 'buyerId', as: 'buyer' });

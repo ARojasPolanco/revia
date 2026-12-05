@@ -20,6 +20,8 @@ export class Offer extends Model<InferAttributes<Offer>, InferCreationAttributes
   declare paymentExpiresAt: CreationOptional<Date | null>;
   declare acceptedAt: CreationOptional<Date | null>;
   declare rejectedAt: CreationOptional<Date | null>;
+  declare isFinalOffer: CreationOptional<boolean>;
+  declare finalOfferAt: CreationOptional<Date | null>;
   declare createdAt: CreationOptional<Date>;
   declare updatedAt: CreationOptional<Date>;
 }
@@ -74,6 +76,15 @@ Offer.init(
       allowNull: true,
     },
     rejectedAt: {
+      type: DataTypes.DATE,
+      allowNull: true,
+    },
+    isFinalOffer: {
+      type: DataTypes.BOOLEAN,
+      allowNull: false,
+      defaultValue: false,
+    },
+    finalOfferAt: {
       type: DataTypes.DATE,
       allowNull: true,
     },

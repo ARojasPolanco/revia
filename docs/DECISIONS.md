@@ -123,6 +123,7 @@ Formato: `D-XXX · fecha · estado`. Estados: `aceptada`, `revisar`, `reemplazad
 - Contexto: se quiere ofrecer una alternativa que fomente la recompra.
 - Decisión: el comprador elige reembolso total (incluye Tasa) o cupón por el valor del artículo sin Tasa (paga Tasa nueva al usarlo).
 - Consecuencias: doble opción de resolución; hay que implementar cupones con vencimiento y uso único.
+- Actualizada por D-080: el reembolso en dinero ya no incluye la Tasa de REBIA.
 
 ## D-016 · 2026-11-09 · aceptada
 
@@ -612,3 +613,44 @@ Formato: `D-XXX · fecha · estado`. Estados: `aceptada`, `revisar`, `reemplazad
 - Contexto: la subcategoría de autos y motos permitía publicar vehículos completos, que por su valor y complejidad no encajan en el modelo de custodia y entrega del MVP. Se busca que el rubro sea solo para repuestos y accesorios, como estéreos, luces o piezas.
 - Decisión: mantener el rubro “Repuestos y accesorios para autos y motos” (slug `autos-motos`) y dejar dos subcategorías: “Repuestos y accesorios de auto” (`autos-motos-autos`) y “Repuestos y accesorios de motos” (`autos-motos-motos`). Se desactiva la subcategoría genérica `autos-motos-accesorios` y sus publicaciones se reasignan a auto para no perderlas. Se prohíben vehículos completos en los términos y en la lista de artículos prohibidos.
 - Consecuencias: la taxonomía activa pasa a 39 subcategorías. Los slugs existentes de auto y moto se conservan para no romper publicaciones; el seed idempotente actualiza los nombres. Las publicaciones de vehículos completos que ya existan deben revisarse y retirarse desde moderación.
+
+## D-077 - 2026-12-05 - aceptada
+
+**Navegación mobile: rubro → subcategoría → publicaciones.**
+
+- Contexto: en mobile, tocar un rubro abría el listado con el formulario de filtros primero. El usuario tenía que interpretar un formulario de seis campos antes de ver artículos, y no quedaba claro que el rubro se divide en subcategorías.
+- Decisión: al tocar un rubro se muestra la lista de subcategorías y, al elegir una, las publicaciones de esa subcategoría. El formulario de filtros queda debajo del listado en mobile y colapsado detrás de un botón "Filtros (n)"; en desktop sigue visible y arriba. El chip del rubro activo se resalta según la URL, también cuando se está dentro de una subcategoría. El selector "Rubro" del formulario agrupa las subcategorías por rubro.
+- Consecuencias: el primer contenido que ve el usuario en mobile son artículos o subcategorías, no filtros. No cambia el contrato de la API ni las reglas de búsqueda; el estado sigue viviendo en la URL (`categoryId`, `q`, `condition`, `minPrice`, `maxPrice`, `sort`).
+
+## D-078 - 2026-12-05 - aceptada
+
+**Pantalla de carga animada con GSAP y demo aislada.**
+
+- Contexto: Neon suspende la base en el plan gratuito y la primera petición puede tardar varios segundos. La app no tenía una pantalla de espera con identidad: el usuario veía contenido vacío o errores hasta que la API despertaba. Se pidió una animación donde dos personas caminan, se encuentran, se fusionan y se transforman en un carrito que tiembla, seguida de textos de progreso.
+- Decisión: usar **GSAP 3.15** (core + MorphSVG) como motor de animación programática y construir la secuencia en SVG: dos figuras caminan desde los bordes, se inclinan y fusionan en un orbe con degradé teal-mostaza, el orbe muta a canasta de carrito, aparecen manija y ruedas, el carrito oscila y recién entonces entra el título "Estamos personalizando tu experiencia" con estados rotativos (ubicación, calidad, vendedores, recomendaciones) y una barra indeterminada. La demo vive en `/demo/carga`, sin header/footer, no indexada, con botón "Repetir". Respeta `prefers-reduced-motion` mostrando el carrito y los textos sin coreografía.
+- Por qué GSAP y no Rive/Lottie: Rive y Lottie son excelentes para animación ilustrada, pero requieren autoría previa de un asset (`.riv` o export de After Effects) y un pipeline de diseño. GSAP permite coreografiar las figuras, el morph y los textos por código, sin assets externos ni otra herramienta, y deja la animación versionada en el repositorio. Si más adelante se produce una pieza ilustrada, se puede migrar a Rive manteniendo la misma pantalla.
+- Consecuencias: la demo es solo de evaluación; todavía no está conectada al arranque real. El siguiente paso es montarla como overlay mientras se resuelve el primer request o `/health`, con duración mínima, reintentos y fundido de salida al estar lista la API, y decidir si la ruta `/demo` se elimina o queda oculta en producción.
+
+## D-079 - 2026-12-05 - aceptada
+
+**Intro de arranque: animación siempre, textos solo si la base está dormida.**
+
+- Contexto: la pantalla de carga de D-078 quedó como demo. Se pidió mostrarla al abrir la página por primera vez, pero sin retrasar a quien llega con la base despierta: la animación debe verse igual y, si Neon responde, entrar directo al home; si está dormida, quedarse con los textos de progreso hasta que despierte. Además, debe reaparecer cuando alguien vuelve después de un lapso, por ejemplo al cerrar el navegador y abrirlo 15 minutos después.
+- Decisión: al cargar el documento en `/`, el servidor lee la cookie `rebia_intro`; si no existe (o venció), renderiza `StartupIntro` como overlay desde el primer HTML y el cliente la setea con `Max-Age=900` (15 minutos). La animación solo se muestra en una carga completa del documento: un flag en memoria evita repetirla al navegar dentro de la SPA. En paralelo se consulta `GET /health/db` (nuevo, ejecuta `SELECT 1`: 200 despierta, 503 dormida). Si la base responde antes de que termine la coreografía (~4,1 s), al terminar la animación se hace un fundido y se muestra el home sin textos. Si no responde, después de la animación entran el título y los estados rotativos y se reintenta cada 2 s durante hasta 90 s; al responder, fundido al home. El feed del home espera la misma promesa compartida (`startDatabaseWarmup`) para no pedir datos contra una base dormida. Respeta `prefers-reduced-motion`.
+- Consecuencias: cada apertura de la página después de 15 minutos vuelve a mostrar la animación; recargar antes de ese plazo no la repite. Es intencional que la carga tarde como mínimo el tiempo de la animación (~4 s) cuando corresponde mostrarla. El overlay se decide en el servidor con una cookie funcional de 15 minutos, así no parpadea el home antes de la animación. `/health/db` corre después del rate limit global y no expone detalles internos. Si el endpoint no existe (deploy desfasado), la web falla abierto y no bloquea. Si a los 90 s la base no responde, se revela el home igual para no dejar al usuario atrapado; el feed muestra sus propios errores y reintentos. La demo `/demo/carga` sigue aislada y no ejecuta esta lógica.
+
+## D-080 - 2026-12-05 - aceptada
+
+**Precio con Tasa visible desde el listado y reembolso solo del artículo.**
+
+- Contexto: las tarjetas y el detalle mostraban solo el precio del producto; el comprador recién veía la Tasa de REBIA al abrir el checkout. Se pidió mostrar los dos precios en cada tarjeta y producto. Además, la Tasa es la contraprestación por el servicio de REBIA y no debe reintegrarse en un reembolso: en una devolución solo se devuelve el precio del artículo.
+- Decisión: (1) el frontend consume `GET /config/public` una sola vez con `PublicConfigProvider` y calcula el total con la función compartida `calculateTasaArs`. Las tarjetas muestran el precio del producto y debajo "Con Tasa REBIA" con el total; el detalle muestra el desglose (precio, Tasa, total) y un ícono de información clickeable/hover que explica que la Tasa sostiene la compra protegida. (2) Los reembolsos en dinero se calculan sobre `itemPriceArs - couponAmountArs`, sin Tasa ni punto medio. El backend valida el máximo y envía a Talo un reembolso `PARTIAL` por ese monto; localmente se marca `FULL` cuando cubre todo el precio del artículo. (3) Se actualizan términos, FAQ, Cómo funciona, `SPEC`, `API`, `ARCHITECTURE`, `PAYMENTS-OPS` y `AGENTS`.
+- Consecuencias: el comprador ve el precio final desde el listado y entiende el costo del servicio antes de comprar. Un reembolso no reintegra la Tasa ni el punto medio; el cupón no se convierte en dinero. El backend sigue siendo la fuente de verdad del monto y la orden guarda el snapshot de la Tasa. Si `/config/public` falla, las tarjetas muestran solo el precio del producto; el checkout siempre muestra el desglose calculado por la API. Requiere desplegar API y web juntas.
+
+## D-080 - 2026-12-05 - aceptada
+
+**Límite de 5 intentos por negociación con pausa de 72 horas y última oferta fijada.**
+
+- Contexto: el regateo podía extenderse sin límite mientras las ofertas siguieran venciendo y renovándose. Se necesita un tope claro para evitar hostigamiento y obligar a decidir, sin cerrar por completo la posibilidad de compra.
+- Decisión: cada par comprador/publicación tiene una sesión de negociación en `offer_negotiations`. Cada oferta o contraoferta incrementa `attempt_count`; al llegar a **5** la sesión pasa a `locked` por **72 horas** y se bloquean nuevas ofertas y contraofertas para ambos. Aceptar, rechazar o cancelar ofertas existentes sigue permitido. Durante la pausa el comprador puede comprar al precio publicado o aceptar la última contraoferta del vendedor si este la fija con `POST /offers/:id/pin`; esa oferta queda `is_final_offer` y su plazo de pago se extiende hasta el fin de la pausa. Al terminar la pausa, la sesión se reinicia con contador en cero y se expiran ofertas pendientes viejas.
+- Consecuencias: el tope y la pausa son configurables (`offer_max_attempts_per_session`, `offer_negotiation_cooldown_hours`). El contador vive en una tabla propia para bloquear la creación dentro de una transacción y evitar carreras. La UI de ofertas muestra el intento actual, la pausa y la acción “Fijar como última oferta” para el vendedor. El comprador nunca ve datos internos de la sesión más allá del intento y la fecha de fin de pausa.

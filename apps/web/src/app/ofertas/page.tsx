@@ -108,7 +108,7 @@ function OffersContent() {
     const confirmed = await confirm({
       title: 'Cancelar oferta',
       message:
-        'La oferta dejará de estar activa. Podés volver a ofertar mientras la publicación siga disponible.',
+        'La oferta dejará de estar activa. Podés volver a ofertar mientras la publicación siga disponible y no esté en pausa la negociación.',
       confirmLabel: 'Cancelar oferta',
       tone: 'danger',
     });
@@ -121,6 +121,26 @@ function OffersContent() {
       offer.id,
       () => apiFetch(`/offers/${offer.id}`, { method: 'DELETE' }),
       'Oferta cancelada.'
+    );
+  }
+
+  async function pinFinalOffer(offer: Offer) {
+    const confirmed = await confirm({
+      title: 'Fijar última oferta',
+      message: `El comprador podrá aceptar y pagar ${formatArs(
+        offer.amountArs
+      )} durante la pausa de la negociación. No podrá hacer nuevas ofertas hasta que termine la pausa.`,
+      confirmLabel: 'Fijar última oferta',
+    });
+
+    if (!confirmed) {
+      return;
+    }
+
+    await runAction(
+      offer.id,
+      () => apiFetch(`/offers/${offer.id}/pin`, { method: 'POST' }),
+      'Última oferta fijada.'
     );
   }
 
@@ -198,6 +218,7 @@ function OffersContent() {
             onReject={rejectOffer}
             onCounter={counter}
             onCancel={cancelOffer}
+            onPin={pinFinalOffer}
           />
         ))}
       </div>

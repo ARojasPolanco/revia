@@ -3,12 +3,16 @@
 import Link from 'next/link';
 import { ShieldCheck } from 'lucide-react';
 import { motion, useReducedMotion } from 'motion/react';
+import { usePublicConfig } from '@/components/PublicConfigProvider';
 import { ZoomableImage } from '@/components/ZoomableImage';
+import { priceWithTasa } from '@/lib/config';
 import { CONDITION_LABELS, formatArs, listingCover, type Listing } from '@/lib/listings';
 
 export function ListingCard({ listing }: { listing: Listing }) {
   const cover = listingCover(listing);
   const reduceMotion = useReducedMotion();
+  const config = usePublicConfig();
+  const tasado = priceWithTasa(listing.priceArs, config);
 
   return (
     <motion.article
@@ -31,6 +35,14 @@ export function ListingCard({ listing }: { listing: Listing }) {
 
       <Link className="flex flex-col gap-1 p-4" href={`/publicaciones/${listing.id}`}>
         <p className="text-lg font-bold text-neutral-900">{formatArs(listing.priceArs)}</p>
+        <p className="min-h-[14px] text-[11px] font-semibold leading-[14px] text-neutral-500">
+          {tasado ? (
+            <>
+              Con Tasa REBIA{' '}
+              <span className="font-bold text-neutral-800">{formatArs(tasado.totalAmountArs)}</span>
+            </>
+          ) : null}
+        </p>
         <p className="inline-flex items-center gap-1 text-[11px] font-semibold text-teal-700">
           <ShieldCheck aria-hidden="true" size={12} />
           Compra protegida

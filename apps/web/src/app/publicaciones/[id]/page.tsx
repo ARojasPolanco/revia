@@ -7,12 +7,15 @@ import { useParams, useRouter } from 'next/navigation';
 import { Clock3, ShieldCheck, ShoppingBag, Undo2 } from 'lucide-react';
 import { useAuth } from '@/components/AuthProvider';
 import { useDialog } from '@/components/DialogProvider';
+import { InfoTooltip } from '@/components/InfoTooltip';
 import { Modal } from '@/components/Modal';
 import { AnimatedPanel, FadeIn } from '@/components/Motion';
 import { ActionLink } from '@/components/PageHeader';
+import { usePublicConfig } from '@/components/PublicConfigProvider';
 import { VerifiedBadge } from '@/components/VerifiedBadge';
 import { ZoomableImage } from '@/components/ZoomableImage';
 import { ApiError, apiFetch } from '@/lib/api';
+import { priceWithTasa } from '@/lib/config';
 import {
   CONDITION_LABELS,
   DELIVERY_LABELS,
@@ -28,6 +31,7 @@ export default function ListingDetailPage() {
   const router = useRouter();
   const { user, loading: authLoading } = useAuth();
   const { prompt, confirm } = useDialog();
+  const config = usePublicConfig();
   const [listing, setListing] = useState<Listing | null>(null);
   const [categories, setCategories] = useState<Category[]>([]);
   const [activePhoto, setActivePhoto] = useState(0);
@@ -369,6 +373,7 @@ export default function ListingDetailPage() {
   const loginHref = `/ingresar?next=${encodeURIComponent(buyPath)}`;
   const registerHref = `/registro?next=${encodeURIComponent(buyPath)}`;
   const onboardingHref = `/completar-perfil?next=${encodeURIComponent(buyPath)}`;
+  const tasado = priceWithTasa(listing.priceArs, config);
 
   return (
     <main className="mx-auto flex min-h-screen w-full max-w-5xl flex-col gap-6 px-5 py-12">
@@ -429,6 +434,19 @@ export default function ListingDetailPage() {
               <p className="mt-2 text-3xl font-black text-neutral-900">
                 {formatArs(listing.priceArs)}
               </p>
+              {tasado ? (
+                <div className="mt-1 flex flex-col gap-0.5">
+                  <p className="text-sm font-bold text-neutral-800">
+                    Total con Tasa REBIA: {formatArs(tasado.totalAmountArs)}
+                  </p>
+                  <p className="flex items-center text-[11px] leading-relaxed text-neutral-500">
+                    Incluye {formatArs(tasado.tasaAmountArs)} de Tasa
+                    <InfoTooltip text="La Tasa de REBIA es el aporte del comprador que sostiene la compra protegida: custodia del dinero, revisión de publicaciones, soporte y resolución de disputas." />
+                  </p>
+                </div>
+              ) : (
+                <p aria-hidden="true" className="mt-1 h-9" />
+              )}
               <p className="mt-1 text-sm text-neutral-500">
                 {CONDITION_LABELS[listing.condition] ?? listing.condition} · {listing.location}
               </p>
@@ -603,8 +621,8 @@ export default function ListingDetailPage() {
                           {orderCreating ? 'Iniciando compra.' : 'Confirmar compra'}
                         </button>
                         <p className="text-[11px] leading-relaxed text-neutral-500">
-                          La Tasa de REBIA se calcula sobre el precio del artículo y ya está
-                          incluida en el total.
+                          La Tasa de REBIA se calcula sobre el precio del artículo, ya está incluida
+                          en el total y sostiene la compra protegida.
                         </p>
                       </>
                     ) : null}

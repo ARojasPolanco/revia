@@ -261,7 +261,7 @@ Reglas:
 
 ### Reembolsos
 
-- Dinero: incluye la Tasa.
+- Dinero: solo el precio del artículo menos el cupón aplicado; no incluye la Tasa ni el punto medio.
 - Cupón: solo el valor del artículo, sin Tasa, vence a los 90 días y no se combina con ofertas.
 - No se crea un reembolso nuevo mientras haya uno `PENDING`.
 

@@ -221,7 +221,7 @@ describe('panel admin', () => {
     expect(read.status).toBe(200);
     expect(read.body.readOnly).toBe(true);
     expect(read.body.values.tasa_percent).toBe(7);
-    expect(read.body.rows).toHaveLength(16);
+    expect(read.body.rows).toHaveLength(18);
 
     const publicConfig = await request(app).get('/api/v1/config/public');
     expect(publicConfig.status).toBe(200);

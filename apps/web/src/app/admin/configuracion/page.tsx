@@ -14,6 +14,8 @@ const labels: Record<string, string> = {
   offer_ttl_hours: 'Vigencia de oferta (horas)',
   offer_payment_ttl_hours: 'Plazo de pago de oferta (horas)',
   offers_per_buyer_per_day: 'Ofertas por comprador por día',
+  offer_max_attempts_per_session: 'Intentos por negociación (oferta + contraofertas)',
+  offer_negotiation_cooldown_hours: 'Pausa tras agotar intentos (horas)',
   claim_window_hours: 'Ventana de reclamo (horas)',
   dispute_sla_hours: 'SLA de disputas (horas)',
   payout_sla_business_hours: 'SLA de payout (horas hábiles)',

@@ -11,6 +11,7 @@ offersRouter.use(protect, requireVerifiedEmail);
 offersRouter.post('/:id/accept', controller.acceptOffer);
 offersRouter.post('/:id/reject', controller.rejectOffer);
 offersRouter.post('/:id/counter', validateBody(createOfferSchema), controller.counterOffer);
+offersRouter.post('/:id/pin', controller.pinFinalOffer);
 offersRouter.delete('/:id', controller.cancelOffer);
 
 export const meOffersRouter = Router();

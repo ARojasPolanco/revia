@@ -351,8 +351,8 @@ export default function HowItWorksPage() {
             hábiles.
           </li>
           <li>
-            El comprador elige reembolso en dinero (incluye la Tasa) o cupón por el valor del
-            artículo (sin Tasa, válido 90 días).
+            El comprador elige reembolso en dinero por el precio del artículo (sin la Tasa ni el
+            punto medio) o cupón por el valor del artículo (sin Tasa, válido 90 días).
           </li>
         </ol>
         <p className="text-xs text-neutral-500">

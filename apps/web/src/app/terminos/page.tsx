@@ -286,10 +286,10 @@ export default function TermsPage() {
           la compra. No se calcula sobre la tarifa de punto medio. El vendedor paga 0%.
         </p>
         <p>
-          La Tasa financia el procesamiento del pago, la custodia, los reembolsos, el soporte y el
-          mantenimiento de la plataforma. El total y el desglose se muestran antes de pagar y se
-          guardan en la orden. El total que ves es el precio final a pagar; el comprobante
-          discrimina los impuestos cuando corresponda.
+          La Tasa financia el procesamiento del pago, la custodia, el soporte y el mantenimiento de
+          la plataforma. El total y el desglose se muestran antes de pagar y se guardan en la orden.
+          El total que ves es el precio final a pagar; el comprobante discrimina los impuestos
+          cuando corresponda. La Tasa no forma parte del monto reembolsable.
         </p>
         <p>
           REBIA es operada por un responsable inscripto. Emite el comprobante que corresponda según
@@ -358,7 +358,8 @@ export default function TermsPage() {
         <p>Si la disputa se resuelve a favor del comprador, puede elegir:</p>
         <ul>
           <li>
-            <strong>Dinero:</strong> se devuelve el total, incluida la Tasa de REBIA.
+            <strong>Dinero:</strong> se devuelve el precio del artículo menos el cupón aplicado. No
+            incluye la Tasa de REBIA ni la tarifa de punto medio.
           </li>
           <li>
             <strong>Cupón:</strong> se acredita el valor del artículo sin la Tasa. El cupón vence a

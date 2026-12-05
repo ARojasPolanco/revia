@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { formatArs } from '@/lib/listings';
-import { OFFER_STATUS_LABELS, type Offer } from '@/lib/offers';
+import { OFFER_STATUS_LABELS, isNegotiationLocked, type Offer } from '@/lib/offers';
 
 interface Props {
   offer: Offer;
@@ -10,6 +10,7 @@ interface Props {
   onReject: (offer: Offer) => void;
   onCounter: (offer: Offer) => void;
   onCancel: (offer: Offer) => void;
+  onPin: (offer: Offer) => void;
 }
 
 function formatDate(value: string | null): string | null {
@@ -23,12 +24,30 @@ function formatDate(value: string | null): string | null {
   }).format(new Date(value));
 }
 
-export function OfferCard({ offer, mode, busy, onAccept, onReject, onCounter, onCancel }: Props) {
+export function OfferCard({
+  offer,
+  mode,
+  busy,
+  onAccept,
+  onReject,
+  onCounter,
+  onCancel,
+  onPin,
+}: Props) {
   const otherUser = mode === 'received' ? offer.buyer : offer.seller;
   const pending = offer.status === 'pending';
   const isRecipient =
     (mode === 'received' && offer.direction === 'buyer_to_seller') ||
     (mode === 'sent' && offer.direction === 'seller_to_buyer');
+  const locked = isNegotiationLocked(offer);
+  const canPin =
+    locked &&
+    mode === 'received' &&
+    offer.direction === 'seller_to_buyer' &&
+    pending &&
+    !offer.isFinalOffer;
+  const buyerMustWait =
+    locked && mode === 'sent' && offer.direction === 'seller_to_buyer' && !offer.isFinalOffer;
 
   return (
     <article className="flex flex-col gap-3 rounded-2xl border border-neutral-200 bg-white p-4 shadow-sm">
@@ -62,6 +81,20 @@ export function OfferCard({ offer, mode, busy, onAccept, onReject, onCounter, on
         ) : null}
       </div>
 
+      {offer.negotiation ? (
+        <p className="text-xs font-semibold text-neutral-500">
+          Intento {offer.negotiation.attemptsUsed} de {offer.negotiation.attemptsLimit}
+          {offer.isFinalOffer ? ' · Última oferta fijada por el vendedor' : ''}
+        </p>
+      ) : null}
+
+      {locked ? (
+        <p className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
+          Negociación en pausa hasta {formatDate(offer.negotiation?.lockedUntil ?? null)}. Después
+          podrán volver a negociar; mientras tanto el comprador puede comprar al precio publicado.
+        </p>
+      ) : null}
+
       {offer.status === 'accepted' ? (
         mode === 'sent' ? (
           <div className="flex flex-col gap-2 rounded-xl border border-teal-200 bg-teal-50 px-3 py-2 text-xs text-teal-800">
@@ -82,7 +115,12 @@ export function OfferCard({ offer, mode, busy, onAccept, onReject, onCounter, on
 
       {pending ? (
         <div className="flex flex-wrap gap-2">
-          {isRecipient ? (
+          {buyerMustWait ? (
+            <p className="rounded-xl border border-neutral-200 bg-neutral-50 px-3 py-2 text-xs text-neutral-700">
+              El vendedor puede dejar esta contraoferta como última oferta. Si no lo hace, podrás
+              volver a negociar cuando termine la pausa.
+            </p>
+          ) : isRecipient ? (
             <>
               <button
                 className="rounded-lg bg-teal-700 px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-60"
@@ -100,24 +138,38 @@ export function OfferCard({ offer, mode, busy, onAccept, onReject, onCounter, on
               >
                 Rechazar
               </button>
+              {locked ? null : (
+                <button
+                  className="rounded-lg border border-neutral-300 px-3 py-1.5 text-xs font-semibold text-neutral-800 disabled:opacity-60"
+                  type="button"
+                  onClick={() => onCounter(offer)}
+                  disabled={busy}
+                >
+                  Contraofertar
+                </button>
+              )}
+            </>
+          ) : (
+            <>
+              {canPin ? (
+                <button
+                  className="rounded-lg bg-teal-700 px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-60"
+                  type="button"
+                  onClick={() => onPin(offer)}
+                  disabled={busy}
+                >
+                  Fijar como última oferta
+                </button>
+              ) : null}
               <button
                 className="rounded-lg border border-neutral-300 px-3 py-1.5 text-xs font-semibold text-neutral-800 disabled:opacity-60"
                 type="button"
-                onClick={() => onCounter(offer)}
+                onClick={() => onCancel(offer)}
                 disabled={busy}
               >
-                Contraofertar
+                Cancelar oferta
               </button>
             </>
-          ) : (
-            <button
-              className="rounded-lg border border-neutral-300 px-3 py-1.5 text-xs font-semibold text-neutral-800 disabled:opacity-60"
-              type="button"
-              onClick={() => onCancel(offer)}
-              disabled={busy}
-            >
-              Cancelar oferta
-            </button>
           )}
         </div>
       ) : null}

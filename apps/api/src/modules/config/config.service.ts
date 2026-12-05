@@ -15,6 +15,8 @@ export interface PublicConfig {
   offerMaxDiscountPercent: number;
   offerTtlHours: number;
   offerPaymentTtlHours: number;
+  offerMaxAttemptsPerSession: number;
+  offerNegotiationCooldownHours: number;
   minPhotos: number;
   maxPhotos: number;
   maxPhotoMb: number;
@@ -44,6 +46,8 @@ export async function getPublicConfig(): Promise<PublicConfig> {
     offerMaxDiscountPercent: values.offer_max_discount_percent,
     offerTtlHours: values.offer_ttl_hours,
     offerPaymentTtlHours: values.offer_payment_ttl_hours,
+    offerMaxAttemptsPerSession: values.offer_max_attempts_per_session,
+    offerNegotiationCooldownHours: values.offer_negotiation_cooldown_hours,
     minPhotos: values.min_photos,
     maxPhotos: values.max_photos,
     maxPhotoMb: values.max_photo_mb,

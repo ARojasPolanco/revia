@@ -16,7 +16,9 @@ describe('InfoTooltip', () => {
   it('abre el tooltip al pasar el mouse', () => {
     render(<InfoTooltip text="Acepta CBU o CVU" />);
 
-    fireEvent.mouseEnter(screen.getByRole('button', { name: 'Más información' }));
+    fireEvent.pointerEnter(screen.getByRole('button', { name: 'Más información' }), {
+      pointerType: 'mouse',
+    });
 
     expect(screen.getByRole('tooltip')).toBeInTheDocument();
   });

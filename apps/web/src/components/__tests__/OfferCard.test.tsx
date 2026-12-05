@@ -31,6 +31,14 @@ const offer: Offer = {
   expiresAt: new Date(Date.now() + 60_000).toISOString(),
   paymentExpiresAt: null,
   acceptedAt: null,
+  isFinalOffer: false,
+  finalOfferAt: null,
+  negotiation: {
+    status: 'active',
+    attemptsUsed: 1,
+    attemptsLimit: 5,
+    lockedUntil: null,
+  },
   createdAt: '2026-01-01T00:00:00.000Z',
 };
 
@@ -47,6 +55,7 @@ describe('OfferCard', () => {
         onReject={vi.fn()}
         onCounter={vi.fn()}
         onCancel={vi.fn()}
+        onPin={vi.fn()}
       />
     );
 
@@ -84,6 +93,7 @@ describe('OfferCard', () => {
         onReject={vi.fn()}
         onCounter={vi.fn()}
         onCancel={vi.fn()}
+        onPin={vi.fn()}
       />
     );
 
@@ -105,6 +115,7 @@ describe('OfferCard', () => {
         onReject={vi.fn()}
         onCounter={vi.fn()}
         onCancel={vi.fn()}
+        onPin={vi.fn()}
       />
     );
 

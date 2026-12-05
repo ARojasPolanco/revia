@@ -10,7 +10,7 @@ Tablero vivo del proyecto. Se actualiza al empezar y al terminar cada tarea. Si 
 - **Documentos creados:** `AGENTS.md`, `TASK.md`, `docs/SPEC.md`, `docs/ARCHITECTURE.md`, `docs/API.md`, `docs/DECISIONS.md`, `docs/PAYMENTS-OPS.md`, `README.md`.
 - **Decisiones abiertas:** ninguna sobre Pagos; D-056 a D-058 implementadas y configuración en solo lectura.
 - **Riesgo principal:** operación manual de payouts y dependencia de Talo (solo transferencia).
-- **Última actualización:** 2026-11-14.
+- **Última actualización:** 2026-12-05.
 
 ## Ajustes visuales en curso (2026-11-10)
 
@@ -57,6 +57,10 @@ Tablero vivo del proyecto. Se actualiza al empezar y al terminar cada tarea. Si 
 - Moderación: retiro de publicaciones activas o pendientes con motivo (`POST /admin/listings/:id/remove`), notificación al vendedor, resolución de denuncias abiertas y auditoría. La UI de moderación lista pendientes, activas con búsqueda y denuncias.
 - Revisión el mismo día (casi inmediata en horario de atención). Al enviar una publicación a revisión se notifica a admin/moderadores por in-app y Web Push; el panel admin tiene “Notificaciones push” para activarlas por dispositivo.
 - “Autos y motos” pasa a ser solo repuestos y accesorios: se retiran las subcategorías de vehículos completos y quedan “Repuestos y accesorios de auto” y “Repuestos y accesorios de motos”.
+- Catálogo mobile: tocar un rubro muestra primero sus subcategorías y, al elegir una, las publicaciones. El formulario de filtros queda debajo del listado y colapsado tras “Filtros (n)” en mobile; en desktop sigue arriba. El chip del rubro activo se resalta según la URL.
+- Pantalla de carga (demo en `/demo/carga`): animación GSAP + SVG donde dos personas caminan, se fusionan y se transforman en un carrito que tiembla; después entran “Estamos personalizando tu experiencia” y estados rotativos. Responsive, con botón Repetir y respeto por `prefers-reduced-motion`. Pendiente conectarla al arranque real mientras despierta la API.
+- Intro de arranque en `/`: se muestra en cada carga completa del documento si pasaron 15 minutos desde la última (cookie `rebia_intro` con `Max-Age=900`), y no se repite al navegar dentro de la SPA. La decisión se toma en el servidor, así el overlay ya viene en el primer HTML y el home no parpadea. Consulta `GET /health/db` en paralelo: si la base está despierta, al terminar la animación entra el home sin textos; si está dormida, se muestran los textos y se reintenta hasta 90 s. El feed espera la misma señal para no pedir datos contra Neon dormida.
+- Precio con Tasa visible: tarjetas y detalle muestran el precio del producto y el total con Tasa REBIA, calculado con `/config/public` y `calculateTasaArs`. El detalle incluye un ícono de información (click/hover) que explica que la Tasa sostiene la compra protegida. El checkout mantiene el desglose completo. Los reembolsos en dinero devuelven solo el precio del artículo menos cupón, sin Tasa ni punto medio; Talo recibe un `PARTIAL` por ese monto.
 - Campana del header con popover de notificaciones: últimas 6, contador de no leídas y “Ver todas”. Al abrir el panel se marcan como leídas al estilo Facebook (actualización optimista y persistencia).
 - Pendiente: revisión visual manual en mobile/desktop y definición de la paleta final.
 
@@ -494,6 +498,15 @@ Tablero vivo del proyecto. Se actualiza al empezar y al terminar cada tarea. Si 
 - [ ] Publicar `docs/PRODUCTION.md` y `docs/TESTING.md`.
 
 **DoD:** MVP desplegado, smoke completo, sin secretos expuestos y métricas visibles.
+
+## Fixes de producto (2026-12-05)
+
+- Ofertas y contraofertas limitadas a **5 intentos** por comprador/publicación.
+- Al agotar los intentos sin acuerdo ni pago, la negociación se **pausa 72 h** para ambos usuarios.
+- Durante la pausa el comprador puede comprar al precio publicado o aceptar la **última contraoferta fijada por el vendedor**.
+- Migración `018_offer_negotiation_limits`, modelo `OfferNegotiation`, endpoint `POST /offers/:id/pin`, contador e indicador de pausa en `/ofertas`.
+- Tests API de límite, reinicio de sesión y fijación de última oferta.
+- Ventas: sección "Registrar entrega" con validación inline del código de 6 dígitos, filtro "Entregas pendientes" y acceso directo desde la notificación "Venta pagada" a `/ventas/:id`.
 
 ## Backlog posterior (fuera del MVP)
 

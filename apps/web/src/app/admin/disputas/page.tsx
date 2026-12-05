@@ -78,10 +78,10 @@ function AdminDisputesContent() {
     if (resolution === 'refund_money') {
       const rawAmount = await prompt({
         title: 'Reembolso de dinero',
-        message: `Dejá el monto vacío para reembolsar el total (${formatArs(dispute.order.totalAmountArs)}).`,
+        message: `Dejá el monto vacío para reembolsar el precio del artículo menos el cupón (${formatArs(dispute.order.refundableAmountArs)}). La Tasa de REBIA no se devuelve.`,
         label: 'Monto a reembolsar en ARS',
         inputType: 'number',
-        placeholder: String(dispute.order.totalAmountArs),
+        placeholder: String(dispute.order.refundableAmountArs),
         confirmLabel: 'Continuar',
       });
 
@@ -94,6 +94,13 @@ function AdminDisputesContent() {
 
         if (!Number.isFinite(amountArs) || amountArs <= 0) {
           setError('Ingresá un monto válido.');
+          return;
+        }
+
+        if (amountArs > dispute.order.refundableAmountArs) {
+          setError(
+            `El máximo reembolsable es ${formatArs(dispute.order.refundableAmountArs)} (precio del artículo sin la Tasa).`
+          );
           return;
         }
       }
@@ -229,7 +236,8 @@ function AdminDisputesContent() {
 
             <p className="text-sm text-neutral-600">{dispute.description}</p>
             <p className="text-xs text-neutral-500">
-              Total: {formatArs(dispute.order.totalAmountArs)} · SLA:{' '}
+              Total: {formatArs(dispute.order.totalAmountArs)} · Reembolsable:{' '}
+              {formatArs(dispute.order.refundableAmountArs)} · SLA:{' '}
               {formatDateTime(dispute.slaDueAt)}
             </p>
 

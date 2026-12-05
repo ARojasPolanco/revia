@@ -18,6 +18,15 @@
 
 Roles: `user`, `moderator`, `support`, `finance`, `admin`. Se indica el mínimo requerido.
 
+## 1.1 Salud
+
+| Método | Ruta         | Auth    | Descripción                                                                    |
+| ------ | ------------ | ------- | ------------------------------------------------------------------------------ |
+| GET    | `/health`    | público | Estado del proceso. Responde 200 con versión de API y uptime.                  |
+| GET    | `/health/db` | público | Ejecuta `SELECT 1` contra la base. Responde 200 si está despierta y 503 si no. |
+
+Estas rutas viven en la raíz de la API, no bajo `/api/v1`. La web las usa para la pantalla de carga inicial y para esperar que Neon despierte antes de pedir datos.
+
 ## 2. Autenticación
 
 | Método | Ruta                        | Auth    | Descripción                                                              |
@@ -128,6 +137,7 @@ Flujo: `POST /listings` crea el borrador → `POST /listings/:id/photos` agrega 
 | POST   | `/offers/:id/accept`   | destinatario | Acepta; habilita pago por 24 h.                 |
 | POST   | `/offers/:id/reject`   | destinatario | Rechaza.                                        |
 | POST   | `/offers/:id/counter`  | destinatario | Contraoferta (crea una nueva oferta pendiente). |
+| POST   | `/offers/:id/pin`      | vendedor     | Fija su última contraoferta durante la pausa.   |
 | DELETE | `/offers/:id`          | creador      | Cancela su oferta pendiente.                    |
 
 Estados: `pending`, `accepted`, `rejected`, `countered`, `expired`, `cancelled`.
@@ -138,6 +148,10 @@ Reglas:
 - Vigencia 24 h; pago 24 h tras aceptación (`paymentExpiresAt`).
 - No reserva el artículo.
 - Límite 25/día por comprador.
+- Cada oferta o contraoferta consume uno de los **5 intentos** de la negociación por comprador/publicación.
+- Al agotar los 5 intentos sin acuerdo ni pago, la negociación queda en pausa 72 h para comprador y vendedor. No se crean ofertas ni contraofertas durante la pausa.
+- Durante la pausa el comprador puede comprar al precio publicado o aceptar la última contraoferta del vendedor si este la fija con `POST /offers/:id/pin`. La aceptación de esa oferta fijada vence al terminar la pausa.
+- `accept`, `reject` y `cancel` siguen disponibles para las ofertas ya existentes; solo se bloquean las nuevas ofertas y contraofertas.
 - No aplica a Tasa ni tarifa logística.
 - Cada oferta/contraoferta notifica al destinatario en el centro in-app.
 - La oferta aceptada queda lista para el checkout de la Fase 6.
@@ -323,8 +337,8 @@ Reglas:
 - Solo dentro de 48 h desde `delivered`.
 - La orden pasa a `disputed` y el payout queda bloqueado.
 - SLA de resolución: 72 h.
-- Reembolso de dinero incluye la Tasa; cupón no.
-- Reembolso Talo `FULL`/`PARTIAL` idempotente; no se crea otro si hay uno `PENDING`.
+- Reembolso de dinero: precio del artículo menos cupón aplicado; no incluye la Tasa ni el punto medio.
+- El reembolso en Talo se envía como `PARTIAL` por el monto del artículo; es idempotente y no se crea otro si hay uno `PENDING`.
 - La orden reembolsada pasa a `refunded` y el payout se anula.
 
 ### Cupones

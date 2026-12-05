@@ -23,6 +23,14 @@ export function notificationHref(notification: NotificationItem): string {
   const role = notification.data.role;
 
   if (
+    notification.type === 'payment_confirmed' &&
+    role === 'seller' &&
+    typeof orderId === 'string'
+  ) {
+    return `/ventas/${orderId}`;
+  }
+
+  if (
     (notification.type === 'new_message' || notification.type === 'payment_confirmed') &&
     typeof conversationId === 'string'
   ) {

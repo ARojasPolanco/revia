@@ -4,6 +4,7 @@ import express from 'express';
 import rateLimit from 'express-rate-limit';
 import helmet from 'helmet';
 import './config/associations.js';
+import { sequelize } from './config/database.js';
 import { corsOrigins, envs } from './config/envs.js';
 import { ensureUploadsDir, uploadsDir } from './config/uploads.js';
 import { globalErrorHandler, notFoundHandler } from './errors/errorController.js';
@@ -54,6 +55,15 @@ app.use(
     },
   })
 );
+
+app.get('/health/db', async (_req, res) => {
+  try {
+    await sequelize.query('SELECT 1');
+    res.status(200).json({ status: 'success', database: 'up' });
+  } catch {
+    res.status(503).json({ status: 'fail', database: 'down' });
+  }
+});
 
 app.use('/api/v1', apiRouter);
 

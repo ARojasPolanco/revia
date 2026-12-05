@@ -129,6 +129,8 @@ No hay en el MVP. Quedan fuera suscripciones, destacados pagos y publicidad.
 - Vigencia de la oferta: **24 horas**.
 - El vendedor puede aceptar, rechazar o **contraofertar** (también hasta -30%).
 - Si acepta, el comprador tiene **24 horas** para pagar.
+- **Límite de negociación: 5 intentos por comprador y publicación.** Cada oferta o contraoferta consume un intento. Si se agotan sin acuerdo y sin pago, la negociación se pausa durante **72 horas** para ambos usuarios.
+- Durante la pausa no se pueden crear ofertas ni contraofertas. El comprador puede comprar al **precio publicado** o aceptar y pagar la **última contraoferta del vendedor** si este la deja fijada como última oferta.
 - La oferta **no es vinculante** y **no reserva** el artículo: sigue visible y disponible hasta que se pague.
 - Límite anti-spam: **25 ofertas por comprador por día** (configurable).
 - La oferta aplica solo al **precio del artículo**; no descuenta la Tasa ni la tarifa de punto medio.
@@ -236,7 +238,7 @@ No hay devolución por arrepentimiento en el MVP.
 
 El comprador elige una de dos opciones:
 
-1. **Dinero:** se devuelve el total, **incluida la Tasa de REBIA**.
+1. **Dinero:** se devuelve el **precio del artículo menos el cupón aplicado**. No incluye la **Tasa de REBIA** ni la tarifa de punto medio.
 2. **Cupón:** se acredita el **valor del artículo sin la Tasa** como cupón para una próxima compra. Al usarlo, se paga una **Tasa nueva**.
 
 Reglas del cupón:
@@ -251,7 +253,7 @@ Reglas del cupón:
 
 ### 9.6 Reembolso técnico
 
-- Antes del payout: se usa la API de reembolsos de Talo (`FULL` o `PARTIAL`).
+- Antes del payout: se crea un reembolso `PARTIAL` en Talo por el precio del artículo menos el cupón aplicado; la Tasa de REBIA y el punto medio no se devuelven.
 - Después del payout: recuperación manual del dinero al vendedor y escalamiento de finanzas.
 - No se puede crear un reembolso nuevo mientras haya otro `PENDING` sobre el mismo pago.
 

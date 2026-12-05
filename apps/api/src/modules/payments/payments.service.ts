@@ -195,7 +195,7 @@ async function notifyPaymentConfirmed(order: Order): Promise<void> {
       userId: order.sellerId,
       type: 'payment_confirmed',
       title: 'Venta pagada',
-      body: 'El comprador pagó. Abrimos un chat para coordinar la entrega.',
+      body: 'El comprador pagó. Coordiná la entrega y validá el código de 6 dígitos cuando entregues el artículo.',
       data: { orderId: order.id, role: 'seller', conversationId: conversation.id },
     }),
     createNotification({
